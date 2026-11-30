@@ -1,156 +1,190 @@
 import {
-    AtualizarUsuario,
-    CriarUsuario,
-    FiltrosUsuario,
-    RespostaListaUsuarios,
-    Usuario,
+  AtualizarUsuario,
+  CriarUsuario,
+  FiltrosUsuario,
+  RespostaListaUsuarios,
+  Usuario,
 } from "@/@types/usuario";
 import { api } from "@/services/api";
 import { toastErro } from "@/utils/toast";
 
 export type FiltrosUsuarioFormulario = {
-    busca?: string;
-    cargo?: string;
-    status?: string;
-    empresa?: string;
+  busca?: string;
+  cargo?: string;
+  status?: string;
+  empresa?: string;
 };
 
 const parseInteiroPositivo = (valor?: string): number | undefined => {
-    if (!valor) return undefined;
-    const limpo = valor.trim();
-    if (!limpo) return undefined;
-    const numero = Number(limpo);
-    return Number.isInteger(numero) && numero > 0 ? numero : undefined;
+  if (!valor) return undefined;
+  const limpo = valor.trim();
+  if (!limpo) return undefined;
+  const numero = Number(limpo);
+  return Number.isInteger(numero) && numero > 0 ? numero : undefined;
 };
 
 const parseStatusBooleano = (valor?: string): boolean | undefined => {
-    if (!valor) return undefined;
-    const normalizado = valor.trim().toLowerCase();
-    if (normalizado === "ativo" || normalizado === "true") return true;
-    if (normalizado === "inativo" || normalizado === "false") return false;
-    return undefined;
+  if (!valor) return undefined;
+  const normalizado = valor.trim().toLowerCase();
+  if (normalizado === "ativo" || normalizado === "true") return true;
+  if (normalizado === "inativo" || normalizado === "false") return false;
+  return undefined;
 };
 
-/**
- * Converte os valores em string coletados pelo FiltroPesquisa para os tipos
- * esperados por GET /api/usuarios, omitindo opções padrão ou vazias.
- */
 export function converterFiltrosUsuarioParaApi(
-    filtros: FiltrosUsuarioFormulario
+  filtros: FiltrosUsuarioFormulario
 ): FiltrosUsuario {
-    const nomeLimpo = filtros.busca?.trim();
-    const cargoId =
-        filtros.cargo && filtros.cargo !== "todos"
-            ? parseInteiroPositivo(filtros.cargo)
-            : undefined;
-    const statusBool = parseStatusBooleano(filtros.status);
-    const empresaId =
-        filtros.empresa && filtros.empresa !== "nenhuma"
-            ? parseInteiroPositivo(filtros.empresa)
-            : undefined;
+  const nomeLimpo = filtros.busca?.trim();
+  const cargoId =
+    filtros.cargo && filtros.cargo !== "todos"
+      ? parseInteiroPositivo(filtros.cargo)
+      : undefined;
+  const statusBool = parseStatusBooleano(filtros.status);
+  const empresaId =
+    filtros.empresa && filtros.empresa !== "nenhuma"
+      ? parseInteiroPositivo(filtros.empresa)
+      : undefined;
 
-    return {
-        ...(nomeLimpo ? { nome: nomeLimpo } : {}),
-        ...(cargoId !== undefined ? { cargo: cargoId } : {}),
-        ...(statusBool !== undefined ? { status: statusBool } : {}),
-        ...(empresaId !== undefined ? { empresa: empresaId } : {}),
-    };
+  return {
+    ...(nomeLimpo ? { nome: nomeLimpo } : {}),
+    ...(cargoId !== undefined ? { cargo: cargoId } : {}),
+    ...(statusBool !== undefined ? { status: statusBool } : {}),
+    ...(empresaId !== undefined ? { empresa: empresaId } : {}),
+  };
 }
 
-/**
- * Monta apenas os query params válidos de filtro para GET /api/usuarios,
- * omitindo chaves com valor undefined ou inválido.
- */
 const montarQueryUsuarios = (
-    filtros?: FiltrosUsuario
+  filtros?: FiltrosUsuario
 ): Record<string, string | number | boolean> => {
-    if (!filtros) return {};
+  const query: Record<string, string | number | boolean> = {
+    pagina: filtros?.pagina && filtros.pagina > 0 ? filtros.pagina : 1,
+    tamanhoPagina:
+      filtros?.tamanhoPagina && filtros.tamanhoPagina > 0
+        ? filtros.tamanhoPagina
+        : 10,
+  };
 
-    const query: Record<string, string | number | boolean> = {};
+  if (!filtros) return query;
 
-    const nomeLimpo = filtros.nome?.trim();
-    if (nomeLimpo) {
-        query.nome = nomeLimpo;
-    }
+  const nomeLimpo = filtros.nome?.trim();
+  if (nomeLimpo) {
+    query.nome = nomeLimpo;
+  }
 
-    if (
-        typeof filtros.cargo === "number" &&
-        Number.isInteger(filtros.cargo) &&
-        filtros.cargo > 0
-    ) {
-        query.cargo = filtros.cargo;
-    }
+  if (
+    typeof filtros.cargo === "number" &&
+    Number.isInteger(filtros.cargo) &&
+    filtros.cargo > 0
+  ) {
+    query.cargo = filtros.cargo;
+  }
 
-    if (typeof filtros.status === "boolean") {
-        query.status = filtros.status;
-    }
+  if (typeof filtros.status === "boolean") {
+    query.status = filtros.status;
+  }
 
-    if (
-        typeof filtros.empresa === "number" &&
-        Number.isInteger(filtros.empresa) &&
-        filtros.empresa > 0
-    ) {
-        query.empresa = filtros.empresa;
-    }
+  if (
+    typeof filtros.empresa === "number" &&
+    Number.isInteger(filtros.empresa) &&
+    filtros.empresa > 0
+  ) {
+    query.empresa = filtros.empresa;
+  }
 
-    return query;
+  if (
+    typeof filtros.projetoId === "number" &&
+    Number.isInteger(filtros.projetoId) &&
+    filtros.projetoId > 0
+  ) {
+    query.projetoId = filtros.projetoId;
+  }
+
+  return query;
 };
 
 export const UsuarioService = {
-    async listar(filtros?: FiltrosUsuario): Promise<Usuario[]> {
-        const query = montarQueryUsuarios(filtros);
-        const resposta = await api.get<RespostaListaUsuarios | Usuario[]>(
-            "usuarios",
-            { params: query }
-        );
+  async listar(filtros?: FiltrosUsuario): Promise<RespostaListaUsuarios> {
+    const query = montarQueryUsuarios(filtros);
+    const paginaAtual = Number(query.pagina) || 1;
+    const tamanhoPagina = Number(query.tamanhoPagina) || 10;
 
-        if (Array.isArray(resposta.data)) {
-            return resposta.data;
-        }
+    const resposta = await api.get<RespostaListaUsuarios | Usuario[]>(
+      "usuarios",
+      { params: query }
+    );
 
-        return Array.isArray(resposta.data?.itens) ? resposta.data.itens : [];
-    },
+    if (Array.isArray(resposta.data)) {
+      return {
+        porCargo: [],
+        itens: resposta.data,
+        totalItens: resposta.data.length,
+        paginaAtual,
+        totalPaginas: Math.max(
+          1,
+          Math.ceil(resposta.data.length / tamanhoPagina)
+        ),
+      };
+    }
 
-    async cadastrar(dados: CriarUsuario): Promise<Usuario> {
-        const payload = {
-            nome: dados.nome,
-            email: dados.email,
-            senha: dados.senha,
-            perfilId: dados.perfilId,
-            projetoId: dados.projeto,
-        };
+    const itens = Array.isArray(resposta.data?.itens)
+      ? resposta.data.itens
+      : [];
+    const totalItens =
+      typeof resposta.data?.totalItens === "number"
+        ? resposta.data.totalItens
+        : itens.length;
 
-        const resposta = await api.post<Usuario>("usuarios", payload);
+    return {
+      porCargo: Array.isArray(resposta.data?.porCargo)
+        ? resposta.data.porCargo
+        : [],
+      itens,
+      totalItens,
+      paginaAtual,
+      totalPaginas: Math.max(1, Math.ceil(totalItens / tamanhoPagina)),
+    };
+  },
 
-        return resposta.data;
-    },
+  async cadastrar(dados: CriarUsuario): Promise<Usuario> {
+    const payload = {
+      nome: dados.nome,
+      email: dados.email,
+      senha: dados.senha,
+      perfilId: dados.perfilId,
+      projetoId: dados.projeto,
+    };
 
-    async atualizar(id: string, dados: AtualizarUsuario) {
-        if (!id) {
-            toastErro("Erro ao buscar id de usuario");
-            throw new Error("ID do usuário não informado.");
-        }
+    const resposta = await api.post<Usuario>("usuarios", payload);
 
-        const formData = new FormData();
+    return resposta.data;
+  },
 
-        if (dados.Nome) formData.append("Nome", dados.Nome);
-        if (dados.Email) formData.append("Email", dados.Email);
-        if (dados.SenhaAtual) formData.append("SenhaAtual", dados.SenhaAtual);
-        if (dados.NovaSenha) formData.append("NovaSenha", dados.NovaSenha);
-        if (dados.ConfirmarNovaSenha) {
-            formData.append("ConfirmarNovaSenha", dados.ConfirmarNovaSenha);
-        }
+  async atualizar(id: string, dados: AtualizarUsuario) {
+    if (!id) {
+      toastErro("Erro ao buscar id de usuario");
+      throw new Error("ID do usuário não informado.");
+    }
 
-        await api.patch(`usuarios/alterar/${id}`, formData, {
-            headers: {
-                "Content-Type": "multipart/form-data",
-            },
-        });
-    },
+    const formData = new FormData();
 
-    async getMe() {
-        const resposta = await api.get("Autenticacao/me");
+    if (dados.Nome) formData.append("Nome", dados.Nome);
+    if (dados.Email) formData.append("Email", dados.Email);
+    if (dados.SenhaAtual) formData.append("SenhaAtual", dados.SenhaAtual);
+    if (dados.NovaSenha) formData.append("NovaSenha", dados.NovaSenha);
+    if (dados.ConfirmarNovaSenha) {
+      formData.append("ConfirmarNovaSenha", dados.ConfirmarNovaSenha);
+    }
 
-        return resposta.data;
-    },
+    await api.patch(`usuarios/alterar/${id}`, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
+  },
+
+  async getMe() {
+    const resposta = await api.get("Autenticacao/me");
+
+    return resposta.data;
+  },
 };

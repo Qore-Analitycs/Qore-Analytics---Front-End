@@ -1,18 +1,60 @@
-import { useUsuario } from "@/hooks/useUsuario";
 import styles from "./lista.module.css";
 import { Usuario } from "@/@types/usuario";
 import Item from "../item/item";
-import { ProjetoService } from "@/services/projetoService";
 import { useProjeto } from "@/hooks/useProjeto";
-import { useEffect } from "react";
 import { useEmpresa } from "@/hooks/useEmpresa";
 
 type ListaProps = {
   page?: string;
+  usuarios?: Usuario[];
+  carregando?: boolean;
+  pagina?: number;
+  totalPaginas?: number;
+  onMudarPagina?: (novaPagina: number) => void;
 };
 
-export default function Lista({ page }: ListaProps) {
-  const { u } = useUsuario();
+function gerarPaginas(
+  paginaAtual: number,
+  totalPaginas: number
+): (number | "...")[] {
+  if (totalPaginas <= 7) {
+    return Array.from({ length: totalPaginas }, (_, i) => i + 1);
+  }
+
+  if (paginaAtual <= 3) {
+    return [1, 2, 3, 4, "...", totalPaginas];
+  }
+
+  if (paginaAtual >= totalPaginas - 2) {
+    return [
+      1,
+      "...",
+      totalPaginas - 3,
+      totalPaginas - 2,
+      totalPaginas - 1,
+      totalPaginas,
+    ];
+  }
+
+  return [
+    1,
+    "...",
+    paginaAtual - 1,
+    paginaAtual,
+    paginaAtual + 1,
+    "...",
+    totalPaginas,
+  ];
+}
+
+export default function Lista({
+  page,
+  usuarios = [],
+  carregando = false,
+  pagina = 1,
+  totalPaginas = 1,
+  onMudarPagina,
+}: ListaProps) {
   const { projetos } = useProjeto();
   const { empresas } = useEmpresa();
 
@@ -32,16 +74,6 @@ export default function Lista({ page }: ListaProps) {
                   <th>Status</th>
                 </tr>
               </thead>
-
-              {/* <tbody>
-                {itensHistorico.map((item) => (
-                  <Item
-                    key={item.id}
-                    page="listaHistorico"
-                    itemHistorico={item}
-                  />
-                ))}
-              </tbody> */}
             </table>
           </div>
         </section>
@@ -68,6 +100,7 @@ export default function Lista({ page }: ListaProps) {
           </div>
         </section>
       )}
+
       {page === "usuarioPermissoes" && (
         <section className={styles.section}>
           <div className={styles.tabelaWrapper}>
@@ -82,18 +115,68 @@ export default function Lista({ page }: ListaProps) {
               </thead>
 
               <tbody>
-                {u.map((usuario) => (
-                  <Item
-                    key={usuario.id}
-                    page="usuarioPermissoes"
-                    usuario={usuario}
-                  />
-                ))}
+                {carregando ? (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      style={{ textAlign: "center", padding: "1rem" }}
+                    >
+                      Carregando usuários...
+                    </td>
+                  </tr>
+                ) : usuarios.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      style={{ textAlign: "center", padding: "1rem" }}
+                    >
+                      Nenhum usuário encontrado.
+                    </td>
+                  </tr>
+                ) : (
+                  usuarios.map((usuario) => (
+                    <Item
+                      key={usuario.id}
+                      page="usuarioPermissoes"
+                      usuario={usuario}
+                    />
+                  ))
+                )}
               </tbody>
             </table>
           </div>
+
+          {onMudarPagina && totalPaginas > 1 && (
+            <div className={styles.paginacao}>
+              <div className={styles.paginacaoBotoes}>
+                {gerarPaginas(pagina, totalPaginas).map((item, index) =>
+                  item === "..." ? (
+                    <span
+                      key={`reticencias-${index}`}
+                      className={styles.paginacaoReticencias}
+                    >
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      disabled={carregando}
+                      onClick={() => onMudarPagina(item)}
+                      className={`${styles.botaoNumeroPagina} ${
+                        pagina === item ? styles.botaoNumeroPaginaAtivo : ""
+                      }`}
+                    >
+                      {item}
+                    </button>
+                  )
+                )}
+              </div>
+            </div>
+          )}
         </section>
       )}
+
       {page === "empresas" && (
         <section className={styles.section}>
           <div className={styles.tabelaWrapper}>
@@ -107,7 +190,7 @@ export default function Lista({ page }: ListaProps) {
               </thead>
 
               <tbody>
-               {empresas.map((empresa) => (
+                {empresas.map((empresa) => (
                   <Item
                     key={empresa.id}
                     page="empresas"

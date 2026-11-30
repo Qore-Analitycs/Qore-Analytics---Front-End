@@ -23,8 +23,18 @@ const OPCOES_EMPRESA_USUARIOS: OpcaoSelect[] = [
 export default function UsuarioPermissoes() {
   const [modalAberto, setModalAberto] = useState(false);
 
-  const { u, carregando, filtrosAtivos, buscarUsuarios, listarU } = useUsuario({
+  const {
+    u,
+    carregando,
+    filtrosAtivos,
+    pagina,
+    totalPaginas,
+    buscarUsuarios,
+    listarU,
+    mudarPagina,
+  } = useUsuario({
     buscarPerfilLogado: false,
+    tamanhoPagina: 10,
   });
 
   const handleBuscarUsuarios = (filtrosFormulario: DadosFiltro) => {
@@ -34,7 +44,7 @@ export default function UsuarioPermissoes() {
 
   const handleUsuarioCriado = () => {
     setModalAberto(false);
-    void listarU(filtrosAtivos);
+    void listarU(filtrosAtivos, 1);
   };
 
   return (
@@ -70,6 +80,9 @@ export default function UsuarioPermissoes() {
             page="usuarioPermissoes"
             usuarios={u}
             carregando={carregando}
+            pagina={pagina}
+            totalPaginas={totalPaginas}
+            onMudarPagina={(novaPagina) => void mudarPagina(novaPagina)}
           />
         </AppLayout>
       </main>

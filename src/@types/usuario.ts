@@ -1,7 +1,12 @@
-
 export type Cargo = {
   id: number;
   nome: string;
+};
+
+export type ResumoPorCargo = {
+  cargoId: number;
+  nome: string;
+  quantidade: number;
 };
 
 export type Usuario = {
@@ -10,15 +15,17 @@ export type Usuario = {
   email: string;
   ativo: boolean;
   cargo: Cargo | null;
-  projeto: number;
-  imagem: string;
+  projetoId?: number | null;
+  projeto?: string | number | null;
+  imagem?: string | null;
 };
+
 export type CriarUsuario = {
-    nome: string;
-    email: string;
-    projeto?: number;
-    senha: string;
-    perfilId: number;
+  nome: string;
+  email: string;
+  projeto?: number;
+  senha: string;
+  perfilId: number;
 };
 
 export type AtualizarUsuario = {
@@ -28,3 +35,21 @@ export type AtualizarUsuario = {
   NovaSenha?: string;
   ConfirmarNovaSenha?: string;
 };
+
+export type FiltrosUsuario = {
+  nome?: string;
+  cargo?: number;
+  status?: boolean;
+  empresa?: number;
+  projetoId?: number;
+  pagina?: number;
+  tamanhoPagina?: number;
+};
+
+export interface RespostaListaUsuarios {
+  porCargo?: ResumoPorCargo[];
+  totalItens: number;
+  itens: Usuario[];
+  paginaAtual: number;
+  totalPaginas: number;
+}
