@@ -5,6 +5,7 @@ import SideBar from "@/components/sideBar/sideBar";
 import styles from "@/pages/historicoTeste/historicoTeste.module.css";
 import { useState } from "react";
 import SideBarResponse from "@/components/sideBarResponse/sideBarResponse";
+import CaminhoResponse from "@/components/caminhoResponse/caminhoResponse";
 
 export default function HistoricoTeste() {
   const [sidebarExpandida, setSidebarExpandida] = useState(false);
@@ -14,6 +15,7 @@ export default function HistoricoTeste() {
 
       <div className={styles.topoMobile}>
         <SideBarResponse />
+        <CaminhoResponse/>
       </div>
 
       <main className={styles.main}>
