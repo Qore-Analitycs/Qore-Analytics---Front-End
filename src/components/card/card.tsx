@@ -34,7 +34,7 @@ export default function Card() {
         {
             title: "DEVS VINCULADOS",
             value: totalDevs,
-            description: "Empresas Matriz",
+            description: "Projetos vinculados",
             icon: <Code2 size={22} />,
             variant: "laranja",
         },
