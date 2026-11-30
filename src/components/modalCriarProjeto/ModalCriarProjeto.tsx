@@ -1,120 +1,119 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { faFolderOpen } from "@fortawesome/free-solid-svg-icons";
+import { createPortal } from "react-dom";
+import { faBuilding, faFolderOpen } from "@fortawesome/free-solid-svg-icons";
 import Botao from "@/components/botao/botao";
 import Input from "@/components/input/input";
-import Select, { type OpcaoSelect } from "@/components/select/select";
-import type {
-  ModalCriarProjetoProps,
-  OpcaoEmpresaProjeto,
-} from "@/@types/projeto";
+import Select from "@/components/select/select";
+import { useEmpresa } from "@/hooks/useEmpresa";
+import { useProjeto } from "@/hooks/useProjeto";
+import { toastErro, toastSucesso } from "@/utils/toast";
+import type { CriarProjeto } from "@/@types/projeto";
 import styles from "./ModalCriarProjeto.module.css";
 
-const normalizarEmpresas = (empresas: OpcaoEmpresaProjeto[]): OpcaoSelect[] =>
-  empresas.map((item) =>
-    typeof item === "string" ? { valor: item, texto: item } : item
-  );
+interface ModalCriarProjetoProps {
+  aberto: boolean;
+  onFechar: () => void;
+}
 
-type ConteudoModalProjetoProps = Omit<ModalCriarProjetoProps, "isOpen">;
+export default function ModalCriarProjetoConteudo({
+  aberto,
+  onFechar,
+}: ModalCriarProjetoProps) {
+  const { empresas, carregando: carregandoEmpresas } = useEmpresa();
+  const { cadastrarProjeto } = useProjeto();
 
-/**
- * Conteúdo interno montado apenas enquanto o modal está aberto,
- * garantindo estado limpo a cada abertura.
- */
-function ModalCriarProjetoConteudo({
-  onClose,
-  onCreate,
-  empresas,
-  isSubmitting = false,
-  errorMessage = null,
-}: ConteudoModalProjetoProps) {
-  const [nomeProjeto, setNomeProjeto] = useState("");
-  const [empresa, setEmpresa] = useState("");
-  const [erroProjeto, setErroProjeto] = useState("");
-  const [erroEmpresa, setErroEmpresa] = useState("");
-  const [erroSubmit, setErroSubmit] = useState<string | null>(null);
-  const [enviandoInterno, setEnviandoInterno] = useState(false);
-  const [selectKey, setSelectKey] = useState(0);
-
-  const enviando = isSubmitting || enviandoInterno;
-  const opcoesEmpresas = normalizarEmpresas(empresas);
-
-  const resetarCampos = () => {
-    setNomeProjeto("");
-    setEmpresa("");
-    setErroProjeto("");
-    setErroEmpresa("");
-    setErroSubmit(null);
-    setSelectKey((prev) => prev + 1);
-  };
-
-  const handleFechar = () => {
-    if (enviando) return;
-    resetarCampos();
-    onClose();
-  };
+  const [nomeProjeto, setNomeProjeto] = useState<string>("");
+  const [empresaSelecionada, setEmpresaSelecionada] = useState<
+    number | undefined
+  >(undefined);
+  const [enviando, setEnviando] = useState<boolean>(false);
+  const [tentouEnviar, setTentouEnviar] = useState<boolean>(false);
 
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
+    if (!aberto) {
+      delete document.body.dataset.modalAberto;
+      setNomeProjeto("");
+      setEmpresaSelecionada(undefined);
+      setTentouEnviar(false);
+      return;
+    }
+
+    document.body.dataset.modalAberto = "true";
+
+    function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !enviando) {
-        onClose();
+        onFechar();
       }
-    };
+    }
 
-    document.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+
     return () => {
-      document.removeEventListener("keydown", handleKeyDown);
+      delete document.body.dataset.modalAberto;
+      window.removeEventListener("keydown", handleKeyDown);
     };
-  }, [enviando, onClose]);
+  }, [aberto, enviando, onFechar]);
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  if (!aberto) {
+    return null;
+  }
+
+  function handleFechar() {
+    if (enviando) return;
+    setNomeProjeto("");
+    setEmpresaSelecionada(undefined);
+    setTentouEnviar(false);
+    onFechar();
+  }
+
+  async function handleSalvar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (enviando) return;
 
-    const projetoLimpo = nomeProjeto.trim();
-    const empresaLimpa = empresa.trim();
-    let valido = true;
+    setTentouEnviar(true);
 
-    if (!projetoLimpo) {
-      setErroProjeto("Informe o nome do projeto.");
-      valido = false;
+    const nomeLimpo = nomeProjeto.trim();
+    if (!nomeLimpo || empresaSelecionada === undefined) {
+      toastErro("Atenção, preencha todos os campos");
+      return;
     }
 
-    if (!empresaLimpa) {
-      setErroEmpresa("Selecione uma empresa.");
-      valido = false;
-    }
+    const novoProjeto: CriarProjeto = {
+      nome: nomeLimpo,
+      empresa: empresaSelecionada,
+    };
 
-    if (!valido) return;
-
-    setErroSubmit(null);
-    setEnviandoInterno(true);
-
+    setEnviando(true);
     try {
-      await onCreate({
-        projeto: projetoLimpo,
-        empresa: empresaLimpa,
-        nUsuarios: 0,
-        status: "Ativo",
-      });
-      resetarCampos();
-    } catch {
-      setErroSubmit("Não foi possível criar o projeto. Tente novamente.");
+      const sucesso = await cadastrarProjeto(novoProjeto);
+
+      if (sucesso) {
+        toastSucesso("Projeto cadastrado com sucesso!");
+        setNomeProjeto("");
+        setEmpresaSelecionada(undefined);
+        setTentouEnviar(false);
+        onFechar();
+      }
     } finally {
-      setEnviandoInterno(false);
+      setEnviando(false);
     }
-  };
+  }
 
-  const mensagemErroExibida = errorMessage || erroSubmit;
+  const empresaInvalida = tentouEnviar && empresaSelecionada === undefined;
+console.log("Empresas do hook:", empresas);
 
-  return (
-    <div
-      className={styles.fundo}
-      onClick={(event) => {
-        if (event.target === event.currentTarget) {
-          handleFechar();
-        }
-      }}
-    >
+const opcoesEmpresa = (Array.isArray(empresas) ? empresas : [])
+  // .filter((item) => item.status) // <-- Deixe comentado para testar se o filtro está bloqueando
+  .map((item) => ({
+    valor: String(item.id),
+    texto: item.nome,
+  }));
+
+console.log("Opções formatadas:", opcoesEmpresa);
+
+    
+  return createPortal(
+    <div className={styles.fundo}>
       <section
         className={styles.modal}
         role="dialog"
@@ -122,13 +121,12 @@ function ModalCriarProjetoConteudo({
         aria-labelledby="titulo-modal-criar-projeto"
       >
         <header className={styles.cabecalho}>
-
           <button
             type="button"
             className={styles.fechar}
+            aria-label="Fechar modal"
             onClick={handleFechar}
             disabled={enviando}
-            aria-label="Fechar modal"
           >
             ×
           </button>
@@ -136,7 +134,7 @@ function ModalCriarProjetoConteudo({
           <h2 id="titulo-modal-criar-projeto">Cadastrar novo projeto</h2>
         </header>
 
-        <form className={styles.formulario} onSubmit={handleSubmit} noValidate>
+        <form className={styles.formulario} onSubmit={handleSalvar} noValidate>
           <Input
             id="modal-nome-projeto"
             label="Nome do Projeto"
@@ -144,75 +142,61 @@ function ModalCriarProjetoConteudo({
             icone={faFolderOpen}
             placeholder="Ex: Portal Qore Analytics"
             value={nomeProjeto}
-            erro={erroProjeto}
+            onChange={(event) => setNomeProjeto(event.target.value)}
             disabled={enviando}
-            onChange={(event) => {
-              setNomeProjeto(event.target.value);
-              if (erroProjeto) setErroProjeto("");
-            }}
           />
 
           <div
-            className={`${styles.campoSelect} ${erroEmpresa ? styles.campoSelectErro : ""
-              }`}
+            className={`${styles.campoSelect} ${
+              empresaInvalida ? styles.campoSelectErro : ""
+            }`}
           >
             <Select
-              key={selectKey}
+              id="modal-empresa-projeto"
               label="Empresa"
-              tamanho="compacto"
-              placeholder="Selecione uma empresa"
-              opcoes={opcoesEmpresas}
-              valor={empresa}
-              disabled={enviando}
+              placeholder={
+                carregandoEmpresas
+                  ? "Carregando empresas..."
+                  : "Selecione uma empresa"
+              }
+              icone={faBuilding}
+              opcoes={opcoesEmpresa}
+              value={
+                empresaSelecionada !== undefined
+                  ? String(empresaSelecionada)
+                  : ""
+              }
               onChange={(valor) => {
-                setEmpresa(valor);
-                if (erroEmpresa) setErroEmpresa("");
+                if (valor === "") {
+                  setEmpresaSelecionada(undefined);
+                  return;
+                }
+                const idNumerico = Number(valor);
+                setEmpresaSelecionada(
+                  Number.isNaN(idNumerico) ? undefined : idNumerico,
+                );
               }}
+              disabled={enviando || carregandoEmpresas}
             />
-            {erroEmpresa && (
-              <span className={styles.mensagemErro}>{erroEmpresa}</span>
-            )}
           </div>
-
-          {mensagemErroExibida && (
-            <p className={styles.erroGeral} role="alert">
-              {mensagemErroExibida}
-            </p>
-          )}
 
           <div className={styles.acoes}>
             <Botao
               type="button"
-              onClick={handleFechar}
               texto="Cancelar"
               variante="cancelar"
-              tamanho="compacto"
+              onClick={handleFechar}
               disabled={enviando}
             />
             <Botao
-              texto={enviando ? "Criando..." : "Criar"}
-              variante="laranja"
-              tamanho="compacto"
+              texto={enviando ? "Criando..." : "Cadastrar projeto"}
               type="submit"
               disabled={enviando}
             />
           </div>
         </form>
       </section>
-    </div>
+    </div>,
+    document.body,
   );
-}
-
-/**
- * Modal para criação de um novo projeto na tela de Gerenciamento de Projetos.
- */
-export default function ModalCriarProjeto({
-  isOpen,
-  ...props
-}: ModalCriarProjetoProps) {
-  if (!isOpen) {
-    return null;
-  }
-
-  return <ModalCriarProjetoConteudo {...props} />;
 }

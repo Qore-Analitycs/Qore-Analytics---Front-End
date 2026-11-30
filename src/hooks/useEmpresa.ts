@@ -1,26 +1,44 @@
-import { Empresa } from "@/@types/empresa";
+import { useCallback, useEffect, useState } from "react";
+import { CriarEmpresa, Empresa } from "@/@types/empresa";
 import { EmpresaService } from "@/services/empresa";
-import { useEffect, useState } from "react";
+import { toastErro, toastInfo } from "@/utils/toast";
 
 export function useEmpresa() {
-    const [empresa, setEmpresa] = useState<Empresa[]>([]);
+  const [empresas, setEmpresas] = useState<Empresa[]>([]);
+  const [carregando, setCarregando] = useState<boolean>(true);
 
-    async function listarEmpresa() {
-        try {
-            const dados = await EmpresaService.listar();
-
-            setEmpresa(dados);
-            console.log("Empresas", dados);
-        } catch (error) {
-            console.error("Erro ao listar empresas");
-        }
+  const listarEmpresas = useCallback(async () => {
+    setCarregando(true);
+    try {
+      const dados = await EmpresaService.listar();
+      setEmpresas(dados);
+    } catch (error) {
+      toastInfo("Erro ao listar empresas");
+    } finally {
+      setCarregando(false);
     }
+  }, []);
 
-     useEffect(() => {
-            listarEmpresa();
-        }, []);
-    
-        return {
-            empresa
-        };
+  async function cadastrarEmpresa(dados: CriarEmpresa) {
+    try {
+      const novaEmpresa = await EmpresaService.cadastrar(dados);
+
+      setEmpresas((antigos) => [novaEmpresa, ...antigos]);
+
+      return novaEmpresa;
+    } catch (error) {
+      toastErro("Erro ao cadastrar empresa");
+      return;
+    }
+  }
+
+  useEffect(() => {
+    listarEmpresas();
+  }, [listarEmpresas]);
+
+  return {
+    empresas,
+    carregando,
+    cadastrarEmpresa,
+  };
 }

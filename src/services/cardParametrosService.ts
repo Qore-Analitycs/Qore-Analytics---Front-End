@@ -1,3 +1,4 @@
+import { CriarEmpresa } from "@/@types/empresa";
 import { api } from "./api";
 import type { CardParametros } from "@/@types/cardParametros";
 

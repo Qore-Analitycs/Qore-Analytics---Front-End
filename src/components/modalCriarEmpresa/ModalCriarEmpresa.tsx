@@ -1,39 +1,34 @@
-import { FormEvent, useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { faBuilding } from "@fortawesome/free-solid-svg-icons";
 import Botao from "@/components/botao/botao";
 import Input from "@/components/input/input";
-import { ModalCriarEmpresaProps } from "@/@types/empresa";
+import { useEmpresa } from "@/hooks/useEmpresa";
+import { toastErro, toastSucesso } from "@/utils/toast";
 import styles from "./ModalCriarEmpresa.module.css";
 
-type ModalCriarEmpresaConteudoProps = Omit<ModalCriarEmpresaProps, "isOpen">;
+interface ModalCriarEmpresaProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
 
-/**
- * Conteúdo montado apenas enquanto o modal está aberto para garantir limpeza natural do formulário.
- */
 function ModalCriarEmpresaConteudo({
   onClose,
-  onCreate,
-  isSubmitting = false,
-  errorMessage = null,
-}: ModalCriarEmpresaConteudoProps) {
-  const [empresa, setEmpresa] = useState("");
-  const [erroEmpresa, setErroEmpresa] = useState("");
-  const [enviandoLocal, setEnviandoLocal] = useState(false);
+}: Omit<ModalCriarEmpresaProps, "isOpen">) {
+  // Ajuste o nome da função abaixo conforme o que você exporta no seu hook useEmpresa
+  const { cadastrarEmpresa } = useEmpresa();
 
-  const bloqueado = Boolean(isSubmitting || enviandoLocal);
-
-  const resetarCampos = useCallback(() => {
-    setEmpresa("");
-    setErroEmpresa("");
-  }, []);
+  const [nomeEmpresa, setNomeEmpresa] = useState<string>("");
+  const [enviando, setEnviando] = useState<boolean>(false);
 
   const handleFechar = useCallback(() => {
-    if (bloqueado) return;
-    resetarCampos();
+    if (enviando) return;
     onClose();
-  }, [bloqueado, onClose, resetarCampos]);
+  }, [enviando, onClose]);
 
   useEffect(() => {
+    document.body.dataset.modalAberto = "true";
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         handleFechar();
@@ -41,34 +36,36 @@ function ModalCriarEmpresaConteudo({
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    return () => {
+      delete document.body.dataset.modalAberto;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
   }, [handleFechar]);
 
-  const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+  async function handleSalvar(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (bloqueado) return;
+    if (enviando) return;
 
-    const nomeNormalizado = empresa.trim();
-    if (!nomeNormalizado) {
-      setErroEmpresa("Informe o nome da empresa.");
+    const nomeLimpo = nomeEmpresa.trim();
+    if (!nomeLimpo) {
+      toastErro("Atenção, preencha o nome da empresa");
       return;
     }
 
-    setErroEmpresa("");
-    setEnviandoLocal(true);
-
+    setEnviando(true);
     try {
-      await onCreate({
-        empresa: nomeNormalizado,
-        nProjetos: 0,
-        status: "Ativo",
-      });
-    } finally {
-      setEnviandoLocal(false);
-    }
-  };
+      const sucesso = await cadastrarEmpresa({ nome: nomeLimpo });
 
-  return (
+      if (sucesso) {
+        toastSucesso("Empresa cadastrada com sucesso!");
+        onClose();
+      }
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  return createPortal(
     <div
       className={styles.fundo}
       role="presentation"
@@ -78,79 +75,59 @@ function ModalCriarEmpresaConteudo({
         }
       }}
     >
-      <div
+      <section
         className={styles.modal}
         role="dialog"
         aria-modal="true"
-        aria-labelledby="modal-criar-empresa-titulo"
+        aria-labelledby="titulo-modal-criar-empresa"
       >
         <header className={styles.cabecalho}>
           <button
             type="button"
             className={styles.fechar}
-            onClick={handleFechar}
-            disabled={bloqueado}
             aria-label="Fechar modal"
+            onClick={handleFechar}
+            disabled={enviando}
           >
             ×
           </button>
 
-          <h2 id="modal-criar-empresa-titulo" className={styles.titulo}>
-            Criar nova Empresa
-          </h2>
+          <h2 id="titulo-modal-criar-empresa">Cadastrar nova empresa</h2>
         </header>
 
-        <form className={styles.formulario} onSubmit={handleSubmit} noValidate>
-          <div className={styles.grupoCampo}>
-            <Input
-              id="modal-criar-empresa-nome"
-              label="Nome da Empresa"
-              tamanho="compacto"
-              icone={faBuilding}
-              placeholder="Ex: Vektor Tech (HQ)"
-              value={empresa}
-              erro={erroEmpresa || undefined}
-              disabled={bloqueado}
-              autoFocus
-              onChange={(event) => {
-                setEmpresa(event.target.value);
-                if (erroEmpresa) setErroEmpresa("");
-              }}
-            />
-          </div>
-
-          {errorMessage && (
-            <p className={styles.erroServidor} role="alert">
-              {errorMessage}
-            </p>
-          )}
+        <form className={styles.formulario} onSubmit={handleSalvar} noValidate>
+          <Input
+            id="modal-nome-empresa"
+            label="Nome da Empresa"
+            tamanho="compacto"
+            icone={faBuilding}
+            placeholder="Ex: Qore Tecnologia"
+            value={nomeEmpresa}
+            onChange={(event) => setNomeEmpresa(event.target.value)}
+            disabled={enviando}
+          />
 
           <div className={styles.acoes}>
             <Botao
-              variante="cancelar"
-              tamanho="compacto"
-              texto="Cancelar"
               type="button"
-              disabled={bloqueado}
-              onPress={handleFechar}
+              texto="Cancelar"
+              variante="cancelar"
+              onClick={handleFechar}
+              disabled={enviando}
             />
             <Botao
-              variante="laranja"
-              tamanho="compacto"
-              texto={bloqueado ? "Criando..." : "Criar"}
+              texto={enviando ? "Criando..." : "Cadastrar empresa"}
               type="submit"
-              disabled={bloqueado}
+              disabled={enviando}
             />
           </div>
         </form>
-      </div>
-    </div>
+      </section>
+    </div>,
+    document.body
   );
 }
 
-/**
- * Modal de criação de empresa para a tela de Gerenciamento de Empresa.
- */
 export default function ModalCriarEmpresa({
   isOpen,
   ...rest
