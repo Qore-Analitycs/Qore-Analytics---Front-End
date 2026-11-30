@@ -4,6 +4,7 @@ import Lista from "@/components/lista/lista";
 import SideBar from "@/components/sideBar/sideBar";
 import styles from "@/pages/historicoTeste/historicoTeste.module.css";
 import { useState } from "react";
+import SideBarResponse from "@/components/sideBarResponse/sideBarResponse";
 
 export default function HistoricoTeste() {
   const [sidebarExpandida, setSidebarExpandida] = useState(false);
@@ -12,7 +13,7 @@ export default function HistoricoTeste() {
     <>
 
       <div className={styles.topoMobile}>
-        {/* <SideBarResponse /> */}
+        <SideBarResponse />
       </div>
 
       <main className={styles.main}>
@@ -26,9 +27,9 @@ export default function HistoricoTeste() {
           <div className={styles.container}>
             <div className={styles.superior}>
               <div className={styles.superiorTexto}>
-                <h1>Listagem de Testes</h1>
+                <h1 className={styles.caminhoListagemTeste}>Listagem de Testes</h1>
                 <h1 className={styles.titulo}>Histórico de Testes</h1>
-                <p>
+                <p className={styles.subTextoHistorico}>
                   Repositório unificado de auditoria, execuções automatizadas
                   (Web E2E & APIs) e rastreabilidade contínua de suítes de
                   teste.

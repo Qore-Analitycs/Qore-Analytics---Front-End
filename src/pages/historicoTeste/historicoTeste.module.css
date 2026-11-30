@@ -52,7 +52,7 @@
     display: none;
 }
 
-@media (max-width: 600px) {
+@media (max-width: 700px) {
     .topoMobile {
         display: block;
         width: 100%;
@@ -110,6 +110,10 @@
     }
 
     :global(.cards) {
+        display: none;
+    }
+
+    .caminhoListagemTeste, .subTextoHistorico {
         display: none;
     }
 }
