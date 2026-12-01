@@ -107,7 +107,7 @@ const montarQueryUsuarios = (
     query.projetoId = projetoId;
   }
 
-  const projeto = parseInteiroPositivo(filtros.projeto);
+  const projeto = parseInteiroPositivo(filtros.projetoId);
   if (projeto !== undefined) {
     query.projeto = projeto;
   }
@@ -133,7 +133,7 @@ export const UsuarioService = {
   },
 
   async cadastrar(dados: CriarUsuario): Promise<Usuario> {
-    const projetoId = dados.projetoId ?? dados.projeto;
+    const projetoId = dados.projeto ?? dados.projeto;
     const payload = {
       nome: dados.nome,
       email: dados.email,

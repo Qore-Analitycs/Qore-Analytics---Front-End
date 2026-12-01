@@ -3,9 +3,10 @@ export type Cargo = {
   nome: string;
 };
 
-export type ProjetoUsuario = {
-  id: number;
+export type ResumoPorCargo = {
+  cargoId: number;
   nome: string;
+  quantidade: number;
 };
 
 export type Usuario = {
@@ -14,35 +15,15 @@ export type Usuario = {
   email: string;
   ativo: boolean;
   cargo: Cargo | null;
-  projeto?: ProjetoUsuario | number | string | null;
   projetoId?: number | null;
-  projetoNome?: string | null;
-  imagem: string;
-};
-
-/**
- * Filtros aceitos pelo endpoint GET /api/usuarios.
- */
-export type FiltrosUsuario = {
-  nome?: string;
-  cargo?: number;
-  status?: boolean;
-  projeto?: number;
-  projetoId?: number;
-};
-
-/**
- * Estrutura alternativa de resposta retornada por GET /api/usuarios.
- */
-export type RespostaListaUsuarios = {
-  itens: Usuario[];
+  projeto?: string | number | null;
+  imagem?: string | null;
 };
 
 export type CriarUsuario = {
   nome: string;
   email: string;
   projeto?: number;
-  projetoId?: number;
   senha: string;
   perfilId: number;
 };
@@ -54,3 +35,21 @@ export type AtualizarUsuario = {
   NovaSenha?: string;
   ConfirmarNovaSenha?: string;
 };
+
+export type FiltrosUsuario = {
+  nome?: string;
+  cargo?: number;
+  status?: boolean;
+  empresa?: number;
+  projetoId?: number;
+  pagina?: number;
+  tamanhoPagina?: number;
+};
+
+export interface RespostaListaUsuarios {
+  porCargo?: ResumoPorCargo[];
+  totalItens: number;
+  itens: Usuario[];
+  paginaAtual: number;
+  totalPaginas: number;
+}
