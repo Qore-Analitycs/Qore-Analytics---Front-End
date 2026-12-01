@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Head from "next/head";
 import AppLayout from "@/components/layout/AppLayout";
 import Botao from "@/components/botao/botao";
@@ -9,23 +9,30 @@ import FiltroPesquisa, {
 import type { OpcaoSelect } from "@/components/select/select";
 import Lista from "@/components/lista/lista";
 import ModalUsuario from "@/components/modalUsuario/ModalUsuario";
+import { useProjeto } from "@/hooks/useProjeto";
 import { useUsuario } from "@/hooks/useUsuario";
 import { converterFiltrosUsuarioParaApi } from "@/services/usuarioService";
 import styles from "./usuarioPermissoes.module.css";
 
-const OPCOES_EMPRESA_USUARIOS: OpcaoSelect[] = [
-  { valor: "nenhuma", texto: "Nenhuma selecionada" },
-  { valor: "1", texto: "Alfa Soluções" },
-  { valor: "2", texto: "Beta Sistemas" },
-  { valor: "3", texto: "Gama Tecnologia" },
-];
-
 export default function UsuarioPermissoes() {
   const [modalAberto, setModalAberto] = useState(false);
 
-  const { u, carregando, filtrosAtivos, buscarUsuarios, listarU } = useUsuario({
+  const { projetos } = useProjeto();
+  const { filtrosAtivos, buscarUsuarios, listarU } = useUsuario({
+    carregarAutomaticamente: false,
     buscarPerfilLogado: false,
   });
+
+  const opcoesProjeto = useMemo<OpcaoSelect[]>(
+    () => [
+      { valor: "todos", texto: "Todos os projetos" },
+      ...projetos.map((item) => ({
+        valor: String(item.id),
+        texto: item.nome,
+      })),
+    ],
+    [projetos]
+  );
 
   const handleBuscarUsuarios = (filtrosFormulario: DadosFiltro) => {
     const filtrosApi = converterFiltrosUsuarioParaApi(filtrosFormulario);
@@ -62,15 +69,11 @@ export default function UsuarioPermissoes() {
 
           <FiltroPesquisa
             variante="usuarios"
-            opcoesEmpresa={OPCOES_EMPRESA_USUARIOS}
+            opcoesProjeto={opcoesProjeto}
             onBuscar={handleBuscarUsuarios}
           />
 
-          <Lista
-            page="usuarioPermissoes"
-            usuarios={u}
-            carregando={carregando}
-          />
+          <Lista page="usuarioPermissoes" />
         </AppLayout>
       </main>
 

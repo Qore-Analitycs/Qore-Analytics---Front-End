@@ -3,23 +3,23 @@ import { faMagnifyingGlass } from "@fortawesome/free-solid-svg-icons";
 import Input from "@/components/input/input";
 import Select, { OpcaoSelect } from "@/components/select/select";
 import Botao from "@/components/botao/botao";
+import type { DadosFiltroEmpresas } from "@/@types/empresa";
 import type {
     DadosFiltroProjetos,
     OpcaoEmpresaProjeto,
 } from "@/@types/projeto";
-import type { DadosFiltroEmpresas } from "@/@types/empresa";
 import styles from "./filtroPesquisa.module.css";
 
 export type FiltroVariante = "padrao" | "usuarios" | "projetos" | "empresas";
 
 export type DadosFiltro = {
     busca: string;
+    projeto?: string;
     tipo?: string;
     status: string;
     periodo?: string;
     responsavel?: string;
     cargo?: string;
-    empresa?: string;
 };
 
 type FiltroPesquisaBaseProps = {
@@ -31,6 +31,7 @@ export type FiltroPesquisaPadraoProps = FiltroPesquisaBaseProps & {
     variante?: "padrao";
     variant?: never;
     context?: never;
+    opcoesProjeto?: OpcaoSelect[];
     opcoesTipo?: OpcaoSelect[];
     opcoesPeriodo?: OpcaoSelect[];
     opcoesResponsavel?: OpcaoSelect[];
@@ -42,7 +43,7 @@ export type FiltroPesquisaUsuariosProps = FiltroPesquisaBaseProps & {
     variant?: never;
     context?: never;
     opcoesCargo?: OpcaoSelect[];
-    opcoesEmpresa?: OpcaoSelect[];
+    opcoesProjeto?: OpcaoSelect[];
     onBuscar?: (filtros: DadosFiltro) => void;
 };
 
@@ -62,6 +63,7 @@ export type FiltroPesquisaProjetosProps = FiltroPesquisaBaseProps & {
     onSearch?: (filtros: DadosFiltroProjetos) => void;
     onBuscar?: (filtros: DadosFiltroProjetos) => void;
     opcoesCargo?: never;
+    opcoesProjeto?: never;
     opcoesTipo?: never;
     opcoesPeriodo?: never;
     opcoesResponsavel?: never;
@@ -93,6 +95,10 @@ export type FiltroPesquisaProps =
     | FiltroPesquisaUsuariosProps
     | FiltroPesquisaProjetosProps
     | FiltroPesquisaEmpresasProps;
+
+const OPCOES_PROJETO_PADRAO: OpcaoSelect[] = [
+    { valor: "todos", texto: "Todos os Projetos" },
+];
 
 const OPCOES_TIPO_PADRAO: OpcaoSelect[] = [
     { valor: "todos", texto: "Todos os Tipos" },
@@ -160,6 +166,10 @@ const FiltroPesquisa = (props: FiltroPesquisaProps) => {
         props.variante === "usuarios";
 
     const opcoesStatus = props.opcoesStatus ?? OPCOES_STATUS_PADRAO;
+    const opcoesProjeto =
+        !ehVarianteProjetos && !ehVarianteEmpresas
+            ? props.opcoesProjeto ?? OPCOES_PROJETO_PADRAO
+            : OPCOES_PROJETO_PADRAO;
     const opcoesTipo =
         !ehVarianteProjetos && !ehVarianteEmpresas && !ehVarianteUsuarios
             ? props.opcoesTipo ?? OPCOES_TIPO_PADRAO
@@ -177,9 +187,7 @@ const FiltroPesquisa = (props: FiltroPesquisaProps) => {
         : OPCOES_CARGO_PADRAO;
     const opcoesEmpresa = ehVarianteProjetos
         ? normalizarOpcoesEmpresa(props.opcoesEmpresa)
-        : ehVarianteUsuarios
-            ? props.opcoesEmpresa ?? OPCOES_EMPRESA_PADRAO
-            : OPCOES_EMPRESA_PADRAO;
+        : OPCOES_EMPRESA_PADRAO;
 
     const buscaProp =
         ehVarianteProjetos || ehVarianteEmpresas
@@ -191,6 +199,7 @@ const FiltroPesquisa = (props: FiltroPesquisaProps) => {
             : undefined;
 
     const [busca, setBusca] = useState(buscaProp ?? "");
+    const [projeto, setProjeto] = useState("");
     const [tipo, setTipo] = useState("");
     const [status, setStatus] = useState(statusProp ?? "");
     const [periodo, setPeriodo] = useState("");
@@ -276,11 +285,12 @@ const FiltroPesquisa = (props: FiltroPesquisaProps) => {
                 busca: buscaAtual,
                 cargo,
                 status: statusAtual,
-                empresa: empresaAtual,
+                projeto,
             });
         } else {
             props.onBuscar({
                 busca: buscaAtual,
+                projeto,
                 tipo,
                 status: statusAtual,
                 periodo,
@@ -309,8 +319,8 @@ const FiltroPesquisa = (props: FiltroPesquisaProps) => {
                 <div
                     className={
                         ehVarianteUsuarios ||
-                        ehVarianteProjetos ||
-                        ehVarianteEmpresas
+                            ehVarianteProjetos ||
+                            ehVarianteEmpresas
                             ? styles.campoBuscaLargo
                             : styles.campo
                     }
@@ -338,7 +348,7 @@ const FiltroPesquisa = (props: FiltroPesquisaProps) => {
                     </>
                 ) : ehVarianteUsuarios ? (
                     <>
-                        {/* Variante 2 (Usuários): CARGO + STATUS + EMPRESA */}
+                        {/* Variante 2 (Usuários): CARGO + STATUS + PROJETO */}
                         <div className={styles.campo}>
                             <Select
                                 label="CARGO"
@@ -354,12 +364,12 @@ const FiltroPesquisa = (props: FiltroPesquisaProps) => {
 
                         <div className={styles.campo}>
                             <Select
-                                label="EMPRESA"
-                                placeholder="Nenhuma selecionada"
-                                opcoes={opcoesEmpresa}
-                                valor={empresaAtual}
+                                label="PROJETO"
+                                placeholder="Todos os projetos"
+                                opcoes={opcoesProjeto}
+                                valor={projeto}
                                 tamanho={tamanho}
-                                onChange={handleEmpresaChange}
+                                onChange={(valor) => setProjeto(valor)}
                             />
                         </div>
                     </>
@@ -381,7 +391,18 @@ const FiltroPesquisa = (props: FiltroPesquisaProps) => {
                     </>
                 ) : (
                     <>
-                        {/* Variante 1 (Padrão): TIPO + STATUS + PERIODO + RESPONSAVEL */}
+                        {/* Variante 1 (Padrão / Histórico): PROJETO + TIPO + STATUS + PERIODO + RESPONSAVEL */}
+                        <div className={styles.campo}>
+                            <Select
+                                label="PROJETO"
+                                placeholder="Todos os Projetos"
+                                opcoes={opcoesProjeto}
+                                valor={projeto}
+                                tamanho={tamanho}
+                                onChange={(valor) => setProjeto(valor)}
+                            />
+                        </div>
+
                         <div className={styles.campo}>
                             <Select
                                 label="TIPO"

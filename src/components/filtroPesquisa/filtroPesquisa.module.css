@@ -9,13 +9,14 @@
     box-shadow: var(--sombra);
     display: flex;
     align-items: flex-end;
+    flex-wrap: wrap;
     gap: 16px;
     box-sizing: border-box;
 }
 
 .campo {
     flex: 1;
-    min-width: 180px;
+    min-width: 155px;
 }
 
 .campoBuscaLargo {

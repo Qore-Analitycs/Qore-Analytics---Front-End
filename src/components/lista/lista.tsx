@@ -16,6 +16,36 @@ export default function Lista({ page }: ListaProps) {
   const { projetos } = useProjeto();
   const { empresas } = useEmpresa();
 
+  const mapaProjetos = new Map(projetos.map((item) => [item.id, item.nome]));
+
+  const resolverNomeProjetoUsuario = (usuario: Usuario): string | undefined => {
+    if (usuario.projetoNome?.trim()) return usuario.projetoNome.trim();
+
+    if (
+      usuario.projeto &&
+      typeof usuario.projeto === "object" &&
+      "nome" in usuario.projeto
+    ) {
+      return usuario.projeto.nome?.trim() || undefined;
+    }
+
+    if (typeof usuario.projeto === "string" && usuario.projeto.trim()) {
+      const idNumerico = Number(usuario.projeto);
+      return Number.isInteger(idNumerico) && idNumerico > 0
+        ? mapaProjetos.get(idNumerico)
+        : usuario.projeto.trim();
+    }
+
+    const idProjeto =
+      typeof usuario.projeto === "number"
+        ? usuario.projeto
+        : typeof usuario.projetoId === "number"
+        ? usuario.projetoId
+        : undefined;
+
+    return idProjeto !== undefined ? mapaProjetos.get(idProjeto) : undefined;
+  };
+
   return (
     <>
       {page === "listaHistorico" && (
@@ -87,6 +117,7 @@ export default function Lista({ page }: ListaProps) {
                     key={usuario.id}
                     page="usuarioPermissoes"
                     usuario={usuario}
+                    nomeProjeto={resolverNomeProjetoUsuario(usuario)}
                   />
                 ))}
               </tbody>
