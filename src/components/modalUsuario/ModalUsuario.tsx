@@ -59,7 +59,6 @@ export default function ModalUsuario({
       nome: nomeUsuario.trim(),
       email: email.trim(),
       projeto: projetoSelecionado,
-      projetoId: projetoSelecionado,
       senha,
       perfilId: cargoSelecionado,
     };

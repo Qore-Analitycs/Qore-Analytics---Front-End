@@ -113,7 +113,6 @@
 
 
     .ladoDireito {
-        position: relative;
         width: 50vw;
         min-height: 100vh;
         height: auto;
@@ -124,19 +123,19 @@
     }
 
     .containerDireito {
-        min-height: 80%;
+        min-height: 50%;
         height: auto;
         width: 80%;
         display: flex;
         flex-direction: column;
-        justify-content: space-between;
-        gap: 20px;
+        justify-content: space-around;
     }
 
     .texto {
         display: flex;
         flex-direction: column;
         align-items: center;
+        width: 100%;
     }
 
     .titulo {
@@ -220,7 +219,6 @@
         align-self: center;
     }
 
-    .botoes {
-        display: flex;
-        justify-content: space-between;
+    .botaoEntrar {
+        margin-top: 10px;
     }

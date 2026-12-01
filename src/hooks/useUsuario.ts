@@ -3,6 +3,7 @@ import type {
   AtualizarUsuario,
   CriarUsuario,
   FiltrosUsuario,
+  ResumoPorCargo,
   Usuario,
 } from "@/@types/usuario";
 import { UsuarioService } from "@/services/usuarioService";
@@ -11,10 +12,16 @@ import { toastErro, toastSucesso } from "@/utils/toast";
 export type UseUsuarioOptions = {
   carregarAutomaticamente?: boolean;
   buscarPerfilLogado?: boolean;
+  tamanhoPagina?: number;
 };
 
 type EstadoStoreUsuario = {
   u: Usuario[];
+  porCargo: ResumoPorCargo[];
+  totalItens: number;
+  pagina: number;
+  tamanhoPagina: number;
+  totalPaginas: number;
   me: Usuario | null;
   carregando: boolean;
   filtrosAtivos: FiltrosUsuario;
@@ -22,6 +29,11 @@ type EstadoStoreUsuario = {
 
 const ESTADO_INICIAL: EstadoStoreUsuario = {
   u: [],
+  porCargo: [],
+  totalItens: 0,
+  pagina: 1,
+  tamanhoPagina: 10,
+  totalPaginas: 1,
   me: null,
   carregando: false,
   filtrosAtivos: {},
@@ -61,17 +73,19 @@ const normalizarOpcoes = (
     return {
       carregarAutomaticamente: true,
       buscarPerfilLogado: opcoes,
+      tamanhoPagina: 10,
     };
   }
 
   return {
     carregarAutomaticamente: opcoes?.carregarAutomaticamente ?? true,
     buscarPerfilLogado: opcoes?.buscarPerfilLogado ?? false,
+    tamanhoPagina: opcoes?.tamanhoPagina ?? 10,
   };
 };
 
 export function useUsuario(opcoes?: UseUsuarioOptions | boolean) {
-  const { carregarAutomaticamente, buscarPerfilLogado } =
+  const { carregarAutomaticamente, buscarPerfilLogado, tamanhoPagina } =
     normalizarOpcoes(opcoes);
 
   const estado = useSyncExternalStore(
@@ -80,33 +94,60 @@ export function useUsuario(opcoes?: UseUsuarioOptions | boolean) {
     getServerSnapshot
   );
 
-  const listarU = useCallback(async (filtros?: FiltrosUsuario) => {
-    const reqId = ++requestIdAtual;
+  const listarU = useCallback(
+    async (filtros?: FiltrosUsuario, paginaAlvo?: number) => {
+      const reqId = ++requestIdAtual;
+      const paginaConsulta = paginaAlvo ?? filtros?.pagina ?? estadoStore.pagina;
+      const tamanhoConsulta =
+        filtros?.tamanhoPagina ?? tamanhoPagina ?? estadoStore.tamanhoPagina;
 
-    atualizarStore({ carregando: true });
-    try {
-      const dados = await UsuarioService.listar(filtros);
+      atualizarStore({ carregando: true });
+      try {
+        const resposta = await UsuarioService.listar({
+          ...filtros,
+          pagina: paginaConsulta,
+          tamanhoPagina: tamanhoConsulta,
+        });
 
-      if (reqId !== requestIdAtual) return [];
+        if (reqId !== requestIdAtual) return [];
 
-      atualizarStore({ u: dados });
-      return dados;
-    } catch (error) {
-      if (reqId !== requestIdAtual) return [];
-      console.error("Erro ao listar usuários:", error);
-      toastErro("Erro ao listar usuários");
-      return [];
-    } finally {
-      if (reqId === requestIdAtual) {
-        atualizarStore({ carregando: false });
+        atualizarStore({
+          u: resposta.itens,
+          porCargo: resposta.porCargo ?? [],
+          totalItens: resposta.totalItens,
+          pagina: resposta.paginaAtual,
+          tamanhoPagina: tamanhoConsulta,
+          totalPaginas: resposta.totalPaginas,
+        });
+
+        return resposta.itens;
+      } catch (error) {
+        if (reqId !== requestIdAtual) return [];
+        console.error("Erro ao listar usuários:", error);
+        toastErro("Erro ao listar usuários");
+        return [];
+      } finally {
+        if (reqId === requestIdAtual) {
+          atualizarStore({ carregando: false });
+        }
       }
-    }
-  }, []);
+    },
+    [tamanhoPagina]
+  );
 
   const buscarUsuarios = useCallback(
     async (novosFiltros: FiltrosUsuario) => {
-      atualizarStore({ filtrosAtivos: novosFiltros });
-      return await listarU(novosFiltros);
+      atualizarStore({ filtrosAtivos: novosFiltros, pagina: 1 });
+      return await listarU(novosFiltros, 1);
+    },
+    [listarU]
+  );
+
+  const mudarPagina = useCallback(
+    async (novaPagina: number) => {
+      if (novaPagina < 1 || novaPagina > estadoStore.totalPaginas) return [];
+      atualizarStore({ pagina: novaPagina });
+      return await listarU(estadoStore.filtrosAtivos, novaPagina);
     },
     [listarU]
   );
@@ -123,36 +164,30 @@ export function useUsuario(opcoes?: UseUsuarioOptions | boolean) {
     }
   }, []);
 
-  const cadastrarU = useCallback(
-    async (dados: CriarUsuario) => {
-      try {
-        const novoU = await UsuarioService.cadastrar(dados);
+  const cadastrarU = useCallback(async (dados: CriarUsuario) => {
+    try {
+      const novoU = await UsuarioService.cadastrar(dados);
 
-        if (Object.keys(estadoStore.filtrosAtivos).length > 0) {
-          await listarU(estadoStore.filtrosAtivos);
-        } else {
-          atualizarStore({ u: [novoU, ...estadoStore.u] });
-        }
+      atualizarStore({
+        u: [novoU, ...estadoStore.u],
+        totalItens: estadoStore.totalItens + 1,
+      });
+      toastSucesso("Usuário cadastrado com sucesso");
 
-        return novoU;
-      } catch (error) {
-        console.error("Erro ao cadastrar usuário:", error);
-        toastErro("Erro ao cadastrar usuário");
-        return;
-      }
-    },
-    [listarU]
-  );
+      return novoU;
+    } catch (error) {
+      console.error("Erro ao cadastrar usuário:", error);
+      toastErro("Erro ao cadastrar usuário");
+      return;
+    }
+  }, []);
 
   const atualizarU = useCallback(
     async (id: string, dados: AtualizarUsuario) => {
       try {
         await UsuarioService.atualizar(id, dados);
-
-        await listarU(estadoStore.filtrosAtivos);
-
+        await listarU(estadoStore.filtrosAtivos, estadoStore.pagina);
         toastSucesso("Perfil atualizado com sucesso!");
-
         return true;
       } catch (error: unknown) {
         const axiosError = error as {
@@ -170,11 +205,10 @@ export function useUsuario(opcoes?: UseUsuarioOptions | boolean) {
           typeof dataErro === "string"
             ? dataErro
             : dataErro?.message ||
-            dataErro?.title ||
-            "Erro ao atualizar perfil";
+              dataErro?.title ||
+              "Erro ao atualizar perfil";
 
         toastErro(mensagemApi);
-
         return false;
       }
     },
@@ -186,13 +220,13 @@ export function useUsuario(opcoes?: UseUsuarioOptions | boolean) {
 
     consumidoresAutoLoad += 1;
     if (consumidoresAutoLoad === 1) {
-      void listarU(estadoStore.filtrosAtivos);
+      void listarU(estadoStore.filtrosAtivos, 1);
     }
 
     return () => {
       consumidoresAutoLoad = Math.max(0, consumidoresAutoLoad - 1);
       if (consumidoresAutoLoad === 0) {
-        atualizarStore({ filtrosAtivos: {} });
+        atualizarStore({ filtrosAtivos: {}, pagina: 1 });
       }
     };
   }, [carregarAutomaticamente, listarU]);
@@ -204,6 +238,10 @@ export function useUsuario(opcoes?: UseUsuarioOptions | boolean) {
 
   return {
     u: estado.u,
+    porCargo: estado.porCargo,
+    totalItens: estado.totalItens,
+    pagina: estado.pagina,
+    totalPaginas: estado.totalPaginas,
     carregando: estado.carregando,
     filtrosAtivos: estado.filtrosAtivos,
     cadastrarU,
@@ -212,5 +250,6 @@ export function useUsuario(opcoes?: UseUsuarioOptions | boolean) {
     getMe,
     listarU,
     buscarUsuarios,
+    mudarPagina,
   };
 }

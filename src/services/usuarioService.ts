@@ -12,6 +12,7 @@ export type FiltrosUsuarioFormulario = {
   busca?: string;
   cargo?: string;
   status?: string;
+  empresa?: string; // <-- Adicionado aqui
   projeto?: string;
   projetoId?: string | number;
 };
@@ -53,40 +54,42 @@ const parseStatusBooleano = (valor?: string | boolean): boolean | undefined => {
   return undefined;
 };
 
-/**
- * Converte os valores em string coletados pelo FiltroPesquisa para os tipos
- * esperados por GET /api/usuarios, omitindo opções padrão ou vazias.
- */
 export function converterFiltrosUsuarioParaApi(
   filtros: FiltrosUsuarioFormulario
 ): FiltrosUsuario {
   const nomeLimpo = filtros.busca?.trim();
-  const cargoId = parseInteiroPositivo(filtros.cargo);
+  const cargoId =
+    filtros.cargo && filtros.cargo !== "todos"
+      ? parseInteiroPositivo(filtros.cargo)
+      : undefined;
   const statusBool = parseStatusBooleano(filtros.status);
-  const projetoId =
-    parseInteiroPositivo(filtros.projetoId) ??
-    parseInteiroPositivo(filtros.projeto);
+  const empresaId =
+    filtros.empresa && filtros.empresa !== "nenhuma"
+      ? parseInteiroPositivo(filtros.empresa)
+      : undefined;
+  const projetoId = parseInteiroPositivo(filtros.projetoId ?? filtros.projeto);
 
   return {
     ...(nomeLimpo ? { nome: nomeLimpo } : {}),
     ...(cargoId !== undefined ? { cargo: cargoId } : {}),
     ...(statusBool !== undefined ? { status: statusBool } : {}),
-    ...(projetoId !== undefined
-      ? { projeto: projetoId, projetoId }
-      : {}),
+    ...(empresaId !== undefined ? { empresa: empresaId } : {}),
+    ...(projetoId !== undefined ? { projetoId } : {}),
   };
 }
 
-/**
- * Monta apenas os query params válidos de filtro para GET /api/usuarios,
- * omitindo chaves com valor undefined ou inválido.
- */
 const montarQueryUsuarios = (
   filtros?: FiltrosUsuario
 ): Record<string, string | number | boolean> => {
-  if (!filtros) return {};
+  const query: Record<string, string | number | boolean> = {
+    pagina: filtros?.pagina && filtros.pagina > 0 ? filtros.pagina : 1,
+    tamanhoPagina:
+      filtros?.tamanhoPagina && filtros.tamanhoPagina > 0
+        ? filtros.tamanhoPagina
+        : 10,
+  };
 
-  const query: Record<string, string | number | boolean> = {};
+  if (!filtros) return query;
 
   const nomeLimpo = filtros.nome?.trim();
   if (nomeLimpo) {
@@ -102,44 +105,69 @@ const montarQueryUsuarios = (
     query.status = filtros.status;
   }
 
+  const empresaId = parseInteiroPositivo(filtros.empresa);
+  if (empresaId !== undefined) {
+    query.empresa = empresaId;
+  }
+
   const projetoId = parseInteiroPositivo(filtros.projetoId);
   if (projetoId !== undefined) {
     query.projetoId = projetoId;
-  }
-
-  const projeto = parseInteiroPositivo(filtros.projeto);
-  if (projeto !== undefined) {
-    query.projeto = projeto;
   }
 
   return query;
 };
 
 export const UsuarioService = {
-  async listar(filtros?: FiltrosUsuario): Promise<Usuario[]> {
+  async listar(filtros?: FiltrosUsuario): Promise<RespostaListaUsuarios> {
     const query = montarQueryUsuarios(filtros);
-    const config =
-      Object.keys(query).length > 0 ? { params: query } : undefined;
+    const paginaAtual = Number(query.pagina) || 1;
+    const tamanhoPagina = Number(query.tamanhoPagina) || 10;
+
     const resposta = await api.get<RespostaListaUsuarios | Usuario[]>(
       "usuarios",
-      config
+      { params: query }
     );
 
     if (Array.isArray(resposta.data)) {
-      return resposta.data;
+      return {
+        porCargo: [],
+        itens: resposta.data,
+        totalItens: resposta.data.length,
+        paginaAtual,
+        totalPaginas: Math.max(
+          1,
+          Math.ceil(resposta.data.length / tamanhoPagina)
+        ),
+      };
     }
 
-    return Array.isArray(resposta.data?.itens) ? resposta.data.itens : [];
+    const itens = Array.isArray(resposta.data?.itens)
+      ? resposta.data.itens
+      : [];
+    const totalItens =
+      typeof resposta.data?.totalItens === "number"
+        ? resposta.data.totalItens
+        : itens.length;
+
+    return {
+      porCargo: Array.isArray(resposta.data?.porCargo)
+        ? resposta.data.porCargo
+        : [],
+      itens,
+      totalItens,
+      paginaAtual,
+      totalPaginas: Math.max(1, Math.ceil(totalItens / tamanhoPagina)),
+    };
   },
 
   async cadastrar(dados: CriarUsuario): Promise<Usuario> {
-    const projetoId = dados.projetoId ?? dados.projeto;
     const payload = {
       nome: dados.nome,
       email: dados.email,
       senha: dados.senha,
       perfilId: dados.perfilId,
-      ...(projetoId !== undefined ? { projetoId } : {}),
+      projetoId: dados.projeto,
     };
 
     const resposta = await api.post<Usuario>("usuarios", payload);

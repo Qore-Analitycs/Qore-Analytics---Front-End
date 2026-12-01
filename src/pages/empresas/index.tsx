@@ -20,7 +20,7 @@ export default function EmpresasPage() {
 
   return (
     <AppLayout maxWidth="1520px" containerClassName={styles.container}>
-      <main>
+      <main className={styles.containerInterno}>
         <header className={styles.cabecalho}>
           <h1 className={styles.titulo}>Gerenciamento de Empresa</h1>
 

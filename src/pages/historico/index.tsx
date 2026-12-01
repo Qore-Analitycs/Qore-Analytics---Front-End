@@ -39,11 +39,14 @@ const OPCOES_PERIODO_HISTORICO: OpcaoSelect[] = [
 
 export default function HistoricoTeste() {
   const {
+    historico,
+    carregando,
+    erro,
     projetosDisponiveis,
     responsaveisDisponiveis,
     tiposDisponiveis,
     buscarHistorico,
-  } = useHistorico({ carregarAutomaticamente: false });
+  } = useHistorico();
 
   const [usuariosSistema, setUsuariosSistema] = useState<Usuario[]>([]);
 
@@ -52,9 +55,9 @@ export default function HistoricoTeste() {
 
     async function carregarUsuariosFiltro() {
       try {
-        const lista = await UsuarioService.listar();
+        const resposta = await UsuarioService.listar({ tamanhoPagina: 100 });
         if (ativo) {
-          setUsuariosSistema(lista);
+          setUsuariosSistema(resposta.itens ?? []);
         }
       } catch {
         // Fallback silencioso: mantém apenas os executores vindos do histórico
@@ -73,7 +76,7 @@ export default function HistoricoTeste() {
       { valor: "todos", texto: "Todos os Projetos" },
       ...projetosDisponiveis,
     ],
-    [projetosDisponiveis]
+    [projetosDisponiveis],
   );
 
   const opcoesTipo = useMemo<OpcaoSelect[]>(() => {
@@ -126,7 +129,6 @@ export default function HistoricoTeste() {
       </Head>
 
       <AppLayout maxWidth="1520px" containerClassName={styles.container}>
-        {/* 1. Cabeçalho Superior com Título e Ações */}
         <header className={styles.superior}>
           <div className={styles.superiorTexto}>
             <h1 className={styles.titulo}>Histórico de Testes</h1>
@@ -138,10 +140,8 @@ export default function HistoricoTeste() {
           </div>
         </header>
 
-        {/* 2. Cards de Métricas de Testes (4 Colunas Fluidas) */}
         <CardsTestes />
 
-        {/* 3. Filtro de Pesquisa (Barra 100px com campos proporcionais) */}
         <FiltroPesquisa
           opcoesProjeto={opcoesProjeto}
           opcoesTipo={opcoesTipo}
@@ -151,8 +151,12 @@ export default function HistoricoTeste() {
           onBuscar={handleBuscarHistorico}
         />
 
-        {/* 4. Tabela de Listagem de Execuções */}
-        <Lista page="listaHistorico" />
+        <Lista
+          page="listaHistorico"
+          historico={historico}
+          carregando={carregando}
+          erro={erro}
+        />
       </AppLayout>
     </>
   );
