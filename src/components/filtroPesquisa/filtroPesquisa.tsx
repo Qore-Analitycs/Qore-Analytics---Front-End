@@ -66,8 +66,10 @@ const FiltroPesquisa = ({
     const [responsavel, setResponsavel] = useState("");
     const [cargo, setCargo] = useState("");
     const [empresa, setEmpresa] = useState("");
+    const [painelAberto, setPainelAberto] = useState(false);
 
     const handleBuscar = () => {
+        setPainelAberto(false);
         if (!onBuscar) return;
 
         if (variante === "usuarios") {
@@ -93,30 +95,34 @@ const FiltroPesquisa = ({
     return (
         <>
             <div className={styles.container}>
-                {/* 1. Input de Busca Rápida (Mais largo na variante de usuários/cargos) */}
+                {/* 1. Input de Busca Rápida*/}
                 <div
-                    className={
+                    className={`${
                         ehVarianteUsuarios ? styles.campoBuscaLargo : styles.campo
-                    }
+                    } ${styles.campoBusca}`}
                 >
-                    <Input
-                        label="BUSCA RÁPIDA"
-                        placeholder="Buscar..."
-                        icone={faMagnifyingGlass}
-                        value={busca}
-                        onChange={(e) => setBusca(e.target.value)}
-                    />
+                    <div className={styles.inputComQuadrado}>
+                        <Input
+                            label="BUSCA RÁPIDA"
+                            placeholder="Buscar..."
+                            icone={faMagnifyingGlass}
+                            value={busca}
+                            onChange={(e) => setBusca(e.target.value)}
+                        />
+                        <button
+                            type="button"
+                            className={styles.quadradoLaranja}
+                            onClick={() => setPainelAberto(true)}
+                            aria-label="Abrir filtros avançados"
+                        >
+                            <i className="fa-solid fa-list" aria-hidden="true" />
+                        </button>
+                    </div>
                 </div>
 
                 <div className={styles.campoBusca}>
-    <Input
-        label="BUSCA RÁPIDA"
-        placeholder="Buscar..."
-        icone={faMagnifyingGlass}
-        value={busca}
-        onChange={(e) => setBusca(e.target.value)}
-    />
-</div>
+
+                </div>
 
                 {ehVarianteUsuarios ? (
                     <>
@@ -205,6 +211,26 @@ const FiltroPesquisa = ({
                     />
                 </div>
             </div>
+
+
+
+
+
+
+
+            {painelAberto && (
+                <div
+                    className={styles.overlayInferior}
+                    onClick={() => setPainelAberto(false)}
+                >
+                    <div
+                        className={styles.painelInferior}
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        {/* Conteúdo do quadrado inferior entra aqui */}
+                    </div>
+                </div>
+            )}
         </>
     );
 };

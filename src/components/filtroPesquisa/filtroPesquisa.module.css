@@ -33,6 +33,15 @@
     min-width: 160px;
 }
 
+.inputComQuadrado {
+    position: relative;
+    width: 100%;
+}
+
+.quadradoLaranja {
+    display: none;
+}
+
 /* Responsividade: em telas menores (tablets/notebooks pequenos), quebra linha sem esmagar os campos */
 @media (max-width: 1100px) {
     .container {
@@ -55,9 +64,48 @@
     }
 
     .campoBusca {
+        display: block;
         flex: none;
         width: 100%;
         min-width: 0;
     }
+
+    .quadradoLaranja {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        position: absolute;
+        right: 8px;
+        bottom: 6px;
+        width: 32px;
+        height: 32px;
+        border-radius: 6px;
+        border: none;
+        background-color: #fde3c8;
+        color: #e87a11;
+        font-size: 14px;
+        cursor: pointer;
+    }
+
+    .overlayInferior {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(0, 0, 0, 0.45);
+    z-index: 9999;
+    display: flex;
+    align-items: flex-end;
+}
+
+.painelInferior {
+    width: 100%;
+    height: 50vh;
+    background-color: black;
+    border-top-left-radius: 20px;
+    border-top-right-radius: 20px;
+    padding: 24px 20px;
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.18);
+    box-sizing: border-box;
+    overflow-y: auto;
+}
     
 }

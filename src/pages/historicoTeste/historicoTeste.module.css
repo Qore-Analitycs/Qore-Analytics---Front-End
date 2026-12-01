@@ -12,6 +12,8 @@
 
 .main {
     display: flex;
+    min-height: 100vh;
+    background-color: var(--cor-fundo);
 }
 
 .superior {
@@ -65,18 +67,22 @@
     .main {
         flex-direction: column;
         width: 100%;
+        min-height: 100vh;
+        background-color: var(--cor-fundo);
         overflow-x: hidden;
     }
 
     .ladoDireito {
         width: 100%;
+        min-height: calc(100vh - 70px);
+        background-color: var(--cor-fundo);
         justify-content: center;
     }
 
     .container {
         width: 92%;
         margin-top: 16px;
-        margin-bottom: 24px;
+        margin-bottom: 0;
     }
 
     .superior {

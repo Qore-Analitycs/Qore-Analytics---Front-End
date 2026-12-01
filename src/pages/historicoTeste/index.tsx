@@ -133,7 +133,9 @@ export default function HistoricoTeste() {
               </article>
             </section>
             <FiltroPesquisa />
-            <Lista page="listaHistorico" />
+            <div className={styles.listaResponse}>
+              <Lista page="listaHistorico" />
+            </div>
           </div>
         </section>
       </main>
