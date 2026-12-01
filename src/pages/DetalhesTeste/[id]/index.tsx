@@ -109,6 +109,7 @@ export default function DetalhesTestePage({
                 ...(p.tipo ? [p.tipo] : []),
                 ...(p.criterioMinimo ? ["Critério mínimo"] : []),
             ],
+            screenshot: p.screenshotDepoisUrl
         };
     };
 

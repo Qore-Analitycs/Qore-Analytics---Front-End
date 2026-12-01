@@ -4,6 +4,7 @@ import ResultSummary from "./ResultSummary/ResultSummary";
 import ResultStepList from "./ResultStepList/ResultStepList";
 import { DadosResultadoTeste, FiltroResultado } from "./types";
 import styles from "./testResult.module.css";
+import { AlertCircle, CheckCircle2, Clock, Image as ImageIcon, XCircle } from "lucide-react";
 
 export type TestResultProps = {
     resultado: DadosResultadoTeste;

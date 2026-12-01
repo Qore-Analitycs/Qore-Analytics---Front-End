@@ -212,3 +212,53 @@
         padding-left: 0;
     }
 }
+
+.evidencias {
+    margin-top: 12px;
+}
+
+.evidenciasResumo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+    color: inherit;
+    opacity: 0.8;
+    list-style: none;
+}
+
+.evidenciasResumo::-webkit-details-marker {
+    display: none;
+}
+
+.evidenciasResumo:hover {
+    opacity: 1;
+}
+
+.galeria {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.figura {
+    margin: 0;
+}
+
+.imagem {
+    display: block;
+    width: 100%;
+    height: auto;
+    border-radius: 8px;
+    border: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.legendaImagem {
+    margin-top: 4px;
+    font-size: 0.75rem;
+    text-align: center;
+    opacity: 0.7;
+}

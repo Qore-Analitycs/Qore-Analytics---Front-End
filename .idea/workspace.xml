@@ -5,12 +5,12 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="d5e2532f-4718-412d-b1ef-c11eff2e6680" name="Changes" comment="">
-      <change afterPath="$PROJECT_DIR$/src/@types/execucaoDetalhe.ts" afterDir="false" />
-      <change afterPath="$PROJECT_DIR$/src/hooks/useDetalhesTeste.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/components/documentoGerado/ValidationTable/ValidationTable.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/documentoGerado/ValidationTable/ValidationTable.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/testResult/ResultStepList/ResultStepList.module.css" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/testResult/ResultStepList/ResultStepList.module.css" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/testResult/ResultStepList/ResultStepList.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/testResult/ResultStepList/ResultStepList.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/testResult/testResult.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/testResult/testResult.tsx" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/src/components/testResult/types.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/components/testResult/types.ts" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/src/pages/DetalhesTeste/[id]/index.tsx" beforeDir="false" afterPath="$PROJECT_DIR$/src/pages/DetalhesTeste/[id]/index.tsx" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/src/services/api.ts" beforeDir="false" afterPath="$PROJECT_DIR$/src/services/api.ts" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -89,7 +89,7 @@
       <option name="presentableId" value="Default" />
       <updated>1796036991888</updated>
       <workItem from="1796036993164" duration="8396000" />
-      <workItem from="1796122477825" duration="1893000" />
+      <workItem from="1796122477825" duration="3135000" />
     </task>
     <servers />
   </component>
