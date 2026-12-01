@@ -1,46 +1,87 @@
+import { useMemo, useState } from "react";
+import Head from "next/head";
+import AppLayout from "@/components/layout/AppLayout";
 import Botao from "@/components/botao/botao";
 import Card from "@/components/card/card";
-import FiltroPesquisa from "@/components/filtroPesquisa/filtroPesquisa";
+import FiltroPesquisa, {
+  type DadosFiltro,
+} from "@/components/filtroPesquisa/filtroPesquisa";
+import type { OpcaoSelect } from "@/components/select/select";
 import Lista from "@/components/lista/lista";
-import SideBar from "@/components/sideBar/sideBar";
-import styles from "@/pages/usuarioPermissoes/usuarioPermissoes.module.css";
-import { useState } from "react";
+import ModalUsuario from "@/components/modalUsuario/ModalUsuario";
+import { useProjeto } from "@/hooks/useProjeto";
+import { useUsuario } from "@/hooks/useUsuario";
+import { converterFiltrosUsuarioParaApi } from "@/services/usuarioService";
+import styles from "./usuarioPermissoes.module.css";
 
 export default function UsuarioPermissoes() {
-  const [sidebarExpandida, setSidebarExpandida] = useState(false);
+  const [modalAberto, setModalAberto] = useState(false);
+
+  const { projetos } = useProjeto();
+  const { filtrosAtivos, buscarUsuarios, listarU } = useUsuario({
+    carregarAutomaticamente: false,
+    buscarPerfilLogado: false,
+  });
+
+  const opcoesProjeto = useMemo<OpcaoSelect[]>(
+    () => [
+      { valor: "todos", texto: "Todos os projetos" },
+      ...projetos.map((item) => ({
+        valor: String(item.id),
+        texto: item.nome,
+      })),
+    ],
+    [projetos]
+  );
+
+  const handleBuscarUsuarios = (filtrosFormulario: DadosFiltro) => {
+    const filtrosApi = converterFiltrosUsuarioParaApi(filtrosFormulario);
+    void buscarUsuarios(filtrosApi);
+  };
+
+  const handleUsuarioCriado = () => {
+    setModalAberto(false);
+    void listarU(filtrosAtivos);
+  };
 
   return (
-    <main className={styles.main}>
-      <div
-        className={`${styles.layoutShell} ${
-          sidebarExpandida ? styles.layoutShellExpandido : ""
-        }`}
-      >
-        <div className={styles.sidebarContainer}>
-          <SideBar
-            expandida={sidebarExpandida}
-            onExpandidaChange={setSidebarExpandida}
-          />
-        </div>
+    <>
+      <main className={`${styles.main} ${modalAberto ? styles.mainBlur : ""}`}>
+        <Head>
+          <title>Usuário e Permissões | Qore Analytics</title>
+        </Head>
 
-        <section className={styles.conteudo}>
-          <div className={styles.container}>
-            <div className={styles.containerTexto}>
-              <div className={styles.texto}>
-                <h1>Usuário e Permissões</h1>
-                <h2>Gerenciamento de Usuário & Controle de Acesso</h2>
-              </div>
-              <div className={styles.containerBotao}>
-                <Botao texto="Criar novo usuário" tamanho="compacto" />
-              </div>
+        <AppLayout maxWidth="1520px" containerClassName={styles.container}>
+          <header className={styles.containerTexto}>
+            <div className={styles.texto}>
+              <h1 className={styles.titulo}>Gerenciamento de Usuário</h1>
             </div>
+            <div className={styles.containerBotao}>
+              <Botao
+                texto="Criar novo usuário"
+                tamanho="compacto"
+                onPress={() => setModalAberto(true)}
+              />
+            </div>
+          </header>
 
-            <Card />
-            <FiltroPesquisa variante="usuarios" />
-            <Lista page="usuarioPermissoes" />
-          </div>
-        </section>
-      </div> 
-    </main>
+          <Card />
+
+          <FiltroPesquisa
+            variante="usuarios"
+            opcoesProjeto={opcoesProjeto}
+            onBuscar={handleBuscarUsuarios}
+          />
+
+          <Lista page="usuarioPermissoes" />
+        </AppLayout>
+      </main>
+
+      <ModalUsuario
+        aberto={modalAberto}
+        onFechar={() => setModalAberto(false)}
+        onUsuarioCriado={handleUsuarioCriado}
+      />
+    </>
   );
 }
