@@ -10,13 +10,40 @@ import FiltroPesquisa, {
 import type { OpcaoSelect } from "@/components/select/select";
 import Lista from "@/components/lista/lista";
 import { useHistorico } from "@/hooks/useHistorico";
-import { converterFiltrosHistoricoParaApi } from "@/services/historicoService";
+import {
+  converterFiltrosHistoricoParaApi,
+  extrairFiltrosLocaisHistorico,
+} from "@/services/historicoService";
 import { UsuarioService } from "@/services/usuarioService";
 import styles from "./historicoTeste.module.css";
 
+const OPCOES_TIPO_BASE: OpcaoSelect[] = [
+  { valor: "todos", texto: "Todos os Tipos" },
+  { valor: "web", texto: "Web" },
+  { valor: "api", texto: "API" },
+];
+
+const OPCOES_STATUS_HISTORICO: OpcaoSelect[] = [
+  { valor: "todos", texto: "Todos os status" },
+  { valor: "sucesso", texto: "Sucesso / Aprovado" },
+  { valor: "falho", texto: "Falho" },
+  { valor: "em_execucao", texto: "Em execução" },
+];
+
+const OPCOES_PERIODO_HISTORICO: OpcaoSelect[] = [
+  { valor: "todos", texto: "Todo o período" },
+  { valor: "30dias", texto: "Últimos 30 dias" },
+  { valor: "7dias", texto: "Últimos 7 dias" },
+  { valor: "hoje", texto: "Hoje" },
+];
+
 export default function HistoricoTeste() {
-  const { projetosDisponiveis, responsaveisDisponiveis, buscarHistorico } =
-    useHistorico();
+  const {
+    projetosDisponiveis,
+    responsaveisDisponiveis,
+    tiposDisponiveis,
+    buscarHistorico,
+  } = useHistorico({ carregarAutomaticamente: false });
 
   const [usuariosSistema, setUsuariosSistema] = useState<Usuario[]>([]);
 
@@ -49,6 +76,20 @@ export default function HistoricoTeste() {
     [projetosDisponiveis]
   );
 
+  const opcoesTipo = useMemo<OpcaoSelect[]>(() => {
+    const mapa = new Map<string, string>();
+    OPCOES_TIPO_BASE.forEach((op) => mapa.set(op.valor, op.texto));
+    tiposDisponiveis.forEach((op) => {
+      if (!mapa.has(op.valor)) {
+        mapa.set(op.valor, op.texto);
+      }
+    });
+    return Array.from(mapa.entries()).map(([valor, texto]) => ({
+      valor,
+      texto,
+    }));
+  }, [tiposDisponiveis]);
+
   const opcoesResponsavel = useMemo<OpcaoSelect[]>(() => {
     const mapa = new Map<string, string>();
 
@@ -74,7 +115,8 @@ export default function HistoricoTeste() {
 
   const handleBuscarHistorico = (filtrosFormulario: DadosFiltro) => {
     const filtrosApi = converterFiltrosHistoricoParaApi(filtrosFormulario);
-    void buscarHistorico(filtrosApi);
+    const filtrosLocais = extrairFiltrosLocaisHistorico(filtrosFormulario);
+    void buscarHistorico(filtrosApi, filtrosLocais);
   };
 
   return (
@@ -102,6 +144,9 @@ export default function HistoricoTeste() {
         {/* 3. Filtro de Pesquisa (Barra 100px com campos proporcionais) */}
         <FiltroPesquisa
           opcoesProjeto={opcoesProjeto}
+          opcoesTipo={opcoesTipo}
+          opcoesStatus={OPCOES_STATUS_HISTORICO}
+          opcoesPeriodo={OPCOES_PERIODO_HISTORICO}
           opcoesResponsavel={opcoesResponsavel}
           onBuscar={handleBuscarHistorico}
         />

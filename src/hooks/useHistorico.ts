@@ -1,12 +1,75 @@
-import type { FiltrosHistorico, HistoricoExecucao } from "@/@types/historico";
+import {
+  useCallback,
+  useEffect,
+  useSyncExternalStore,
+  type SetStateAction,
+} from "react";
+import type {
+  FiltrosHistorico,
+  FiltrosHistoricoLocais,
+  HistoricoExecucao,
+} from "@/@types/historico";
 import type { OpcaoSelect } from "@/components/select/select";
-import { HistoricoService } from "@/services/historicoService";
+import {
+  HistoricoService,
+  filtrarHistoricoLocalmente,
+} from "@/services/historicoService";
 import { toastErro } from "@/utils/toast";
-import { useCallback, useEffect, useRef, useState } from "react";
 
 export type UseHistoricoOptions = {
   carregarAutomaticamente?: boolean;
 };
+
+type EstadoStoreHistorico = {
+  historicoBruto: HistoricoExecucao[];
+  historico: HistoricoExecucao[];
+  projetosDisponiveis: OpcaoSelect[];
+  responsaveisDisponiveis: OpcaoSelect[];
+  tiposDisponiveis: OpcaoSelect[];
+  carregando: boolean;
+  erro: string | null;
+  filtrosAtivos: FiltrosHistorico;
+  filtrosLocaisAtivos: FiltrosHistoricoLocais;
+};
+
+const ESTADO_INICIAL: EstadoStoreHistorico = {
+  historicoBruto: [],
+  historico: [],
+  projetosDisponiveis: [],
+  responsaveisDisponiveis: [],
+  tiposDisponiveis: [],
+  carregando: false,
+  erro: null,
+  filtrosAtivos: {},
+  filtrosLocaisAtivos: {},
+};
+
+let estadoStore: EstadoStoreHistorico = ESTADO_INICIAL;
+let requestIdAtual = 0;
+let consumidoresAutoLoad = 0;
+const listeners = new Set<() => void>();
+
+const emitirMudanca = () => {
+  listeners.forEach((listener) => listener());
+};
+
+const atualizarStore = (parcial: Partial<EstadoStoreHistorico>) => {
+  estadoStore = {
+    ...estadoStore,
+    ...parcial,
+  };
+  emitirMudanca();
+};
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+const getSnapshot = () => estadoStore;
+const getServerSnapshot = () => ESTADO_INICIAL;
 
 const mesclarOpcoes = (
   anteriores: OpcaoSelect[],
@@ -35,6 +98,7 @@ const mesclarOpcoes = (
 const extrairOpcoesDeHistorico = (dados: HistoricoExecucao[]) => {
   const projetos: OpcaoSelect[] = [];
   const responsaveis: OpcaoSelect[] = [];
+  const tipos: OpcaoSelect[] = [];
 
   dados.forEach((item) => {
     if (
@@ -56,115 +120,140 @@ const extrairOpcoesDeHistorico = (dados: HistoricoExecucao[]) => {
         texto: usuarioNome,
       });
     }
+
+    const foco = item.focoTeste?.trim();
+    if (foco) {
+      tipos.push({
+        valor: foco.toLowerCase(),
+        texto: foco,
+      });
+    }
   });
 
-  return { projetos, responsaveis };
+  return { projetos, responsaveis, tipos };
 };
 
 export function useHistorico(opcoes?: UseHistoricoOptions) {
   const carregarAutomaticamente = opcoes?.carregarAutomaticamente ?? true;
-
-  const [historico, setHistorico] = useState<HistoricoExecucao[]>([]);
-  const [projetosDisponiveis, setProjetosDisponiveis] = useState<OpcaoSelect[]>(
-    []
+  const estado = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot
   );
-  const [responsaveisDisponiveis, setResponsaveisDisponiveis] = useState<
-    OpcaoSelect[]
-  >([]);
-  const [carregando, setCarregando] = useState<boolean>(
-    carregarAutomaticamente
-  );
-  const [erro, setErro] = useState<string | null>(null);
-  const [filtrosAtivos, setFiltrosAtivos] = useState<FiltrosHistorico>({});
-  const requestIdRef = useRef(0);
-
-  const atualizarCatalogos = useCallback((dados: HistoricoExecucao[]) => {
-    const { projetos, responsaveis } = extrairOpcoesDeHistorico(dados);
-    setProjetosDisponiveis((ant) => mesclarOpcoes(ant, projetos));
-    setResponsaveisDisponiveis((ant) => mesclarOpcoes(ant, responsaveis));
-  }, []);
 
   const listarHistorico = useCallback(
-    async (filtros?: FiltrosHistorico) => {
-      const reqId = ++requestIdRef.current;
+    async (
+      filtros?: FiltrosHistorico,
+      filtrosLocais?: FiltrosHistoricoLocais
+    ) => {
+      const reqId = ++requestIdAtual;
+      const locaisAplicados = filtrosLocais ?? estadoStore.filtrosLocaisAtivos;
 
-      setCarregando(true);
-      setErro(null);
+      atualizarStore({
+        carregando: true,
+        erro: null,
+      });
 
       try {
         const dados = await HistoricoService.listar(filtros);
 
-        if (reqId !== requestIdRef.current) return [];
+        if (reqId !== requestIdAtual) return [];
 
-        setHistorico(dados);
-        atualizarCatalogos(dados);
-        return dados;
+        const { projetos, responsaveis, tipos } =
+          extrairOpcoesDeHistorico(dados);
+        const filtrados = filtrarHistoricoLocalmente(dados, locaisAplicados);
+
+        atualizarStore({
+          historicoBruto: dados,
+          historico: filtrados,
+          projetosDisponiveis: mesclarOpcoes(
+            estadoStore.projetosDisponiveis,
+            projetos
+          ),
+          responsaveisDisponiveis: mesclarOpcoes(
+            estadoStore.responsaveisDisponiveis,
+            responsaveis
+          ),
+          tiposDisponiveis: mesclarOpcoes(estadoStore.tiposDisponiveis, tipos),
+          erro: null,
+        });
+
+        return filtrados;
       } catch (error) {
-        if (reqId !== requestIdRef.current) return [];
+        if (reqId !== requestIdAtual) return [];
         console.error("Erro ao listar histórico de testes:", error);
-        setErro("Erro ao carregar o histórico de testes.");
+        atualizarStore({
+          erro: "Erro ao carregar o histórico de testes.",
+        });
         toastErro("Erro ao carregar histórico de testes");
         return [];
       } finally {
-        if (reqId === requestIdRef.current) {
-          setCarregando(false);
+        if (reqId === requestIdAtual) {
+          atualizarStore({ carregando: false });
         }
       }
     },
-    [atualizarCatalogos]
+    []
   );
 
   const buscarHistorico = useCallback(
-    async (novosFiltros: FiltrosHistorico) => {
-      setFiltrosAtivos(novosFiltros);
-      return await listarHistorico(novosFiltros);
+    async (
+      novosFiltros: FiltrosHistorico,
+      novosFiltrosLocais: FiltrosHistoricoLocais = {}
+    ) => {
+      atualizarStore({
+        filtrosAtivos: novosFiltros,
+        filtrosLocaisAtivos: novosFiltrosLocais,
+      });
+      return await listarHistorico(novosFiltros, novosFiltrosLocais);
     },
     [listarHistorico]
+  );
+
+  const setTestes = useCallback(
+    (valor: SetStateAction<HistoricoExecucao[]>) => {
+      const proximo =
+        typeof valor === "function" ? valor(estadoStore.historico) : valor;
+      atualizarStore({
+        historicoBruto: proximo,
+        historico: proximo,
+      });
+    },
+    []
   );
 
   useEffect(() => {
     if (!carregarAutomaticamente) return;
 
-    let ativo = true;
-
-    async function carregarInicial() {
-      const reqId = ++requestIdRef.current;
-
-      try {
-        const dados = await HistoricoService.listar();
-        if (ativo && reqId === requestIdRef.current) {
-          setHistorico(dados);
-          setErro(null);
-          atualizarCatalogos(dados);
-        }
-      } catch (error) {
-        if (ativo && reqId === requestIdRef.current) {
-          console.error("Erro ao listar histórico de testes:", error);
-          setErro("Erro ao carregar o histórico de testes.");
-          toastErro("Erro ao carregar histórico de testes");
-        }
-      } finally {
-        if (ativo && reqId === requestIdRef.current) {
-          setCarregando(false);
-        }
-      }
+    consumidoresAutoLoad += 1;
+    if (consumidoresAutoLoad === 1) {
+      void listarHistorico(
+        estadoStore.filtrosAtivos,
+        estadoStore.filtrosLocaisAtivos
+      );
     }
 
-    void carregarInicial();
-
     return () => {
-      ativo = false;
+      consumidoresAutoLoad = Math.max(0, consumidoresAutoLoad - 1);
+      if (consumidoresAutoLoad === 0) {
+        atualizarStore({ filtrosAtivos: {}, filtrosLocaisAtivos: {} });
+      }
     };
-  }, [carregarAutomaticamente, atualizarCatalogos]);
+  }, [carregarAutomaticamente, listarHistorico]);
 
   return {
-    historico,
-    projetosDisponiveis,
-    responsaveisDisponiveis,
-    carregando,
-    erro,
-    filtrosAtivos,
+    historico: estado.historico,
+    testes: estado.historico,
+    setTestes,
+    projetosDisponiveis: estado.projetosDisponiveis,
+    responsaveisDisponiveis: estado.responsaveisDisponiveis,
+    tiposDisponiveis: estado.tiposDisponiveis,
+    carregando: estado.carregando,
+    erro: estado.erro,
+    filtrosAtivos: estado.filtrosAtivos,
     listarHistorico,
     buscarHistorico,
   };
 }
+
+export default useHistorico;

@@ -1,4 +1,4 @@
-import React, {useMemo} from "react";
+import React, { useMemo } from "react";
 import Head from "next/head";
 import AppLayout from "@/components/layout/AppLayout";
 import VideoSessionPlayer, {
@@ -6,16 +6,47 @@ import VideoSessionPlayer, {
     MarcadorEventoSessao,
 } from "@/components/VideoSessionPlayer/VideoSessionPlayer";
 import ValidationTable from "@/components/documentoGerado/ValidationTable/ValidationTable";
-import {PassoValidacao} from "@/components/documentoGerado/types";
+import { PassoValidacao } from "@/components/documentoGerado/types";
 import TestResult from "@/components/testResult/testResult";
-import {DadosResultadoTeste, ResultadoPasso} from "@/components/testResult/types";
+import { DadosResultadoTeste, ResultadoPasso } from "@/components/testResult/types";
 import styles from "./detalhesTeste.module.css";
-import {useRouter} from "next/router";
-import {useParams} from "next/navigation";
-import useHistorico from "@/hooks/useHistorico";
+import { useRouter } from "next/router";
 import useDetalhesTeste from "@/hooks/useDetalhesTeste";
-import {apiLocal} from "@/services/api";
-import {ExecucaoDetalhe, Passo} from "@/@types/execucaoDetalhe";
+import type { Passo } from "@/@types/execucaoDetalhe";
+
+const STATUS_APROVADO = ["PASSOU", "APROVADO", "PASSED", "SUCESSO"];
+
+const normalizarStatus = (status: string): "PASSOU" | "NAO_PASSOU" =>
+    STATUS_APROVADO.includes(status?.toUpperCase()) ? "PASSOU" : "NAO_PASSOU";
+
+const formatarDuracao = (ms: number): string => {
+    if (ms < 1000) return `${ms}ms`;
+    const s = ms / 1000;
+    if (s < 60) return `${s.toFixed(1)}s`;
+    const min = Math.floor(s / 60);
+    return `${min}min ${Math.round(s % 60)}s`;
+};
+
+const adaptarPasso = (p: Passo, index: number): ResultadoPasso => {
+    const status = normalizarStatus(p.status);
+
+    return {
+        id: String(p.id),
+        numero: index + 1,
+        titulo: p.titulo,
+        descricao: p.descricao || undefined,
+        status,
+        tempoExecucaoMs: p.duracaoMs,
+        tempoExecucaoLabel: formatarDuracao(p.duracaoMs),
+        erroDetalhe:
+            status === "NAO_PASSOU" ? p.erro ?? p.diagnostico : undefined,
+        tags: [
+            ...(p.tipo ? [p.tipo] : []),
+            ...(p.criterioMinimo ? ["Critério mínimo"] : []),
+        ],
+        screenshot: p.screenshotDepoisUrl,
+    };
+};
 
 export interface DetalheTesteProps {
     /** Identificador do teste selecionado na listagem de histórico */
@@ -45,26 +76,25 @@ export interface DetalheTesteProps {
 }
 
 export default function DetalhesTestePage({
-                                              testeId,
-                                              tituloTeste,
-                                              events = MARCADORES_SESSAO_PADRAO,
-                                              sessionTitle = "Gravação Contínua da Sessão Web",
-                                              timestampLabel = "17 de Outubro 2018, 09 : 41 BRT",
-                                              runnerInfo = {
-                                                  version: "PLAYWRIGHT_RUNNER_v1.42",
-                                                  resolution: "1280x720",
-                                                  url: "https://app.empresa.com.br/checkout/pagamento-seguro",
-                                              },
+    testeId,
+    tituloTeste,
+    events = MARCADORES_SESSAO_PADRAO,
+    sessionTitle = "Gravação Contínua da Sessão Web",
+    timestampLabel = "17 de Outubro 2018, 09 : 41 BRT",
+    runnerInfo = {
+        version: "PLAYWRIGHT_RUNNER_v1.42",
+        resolution: "1280x720",
+        url: "https://app.empresa.com.br/checkout/pagamento-seguro",
+    },
 
-                                          }: DetalheTesteProps) {
+}: DetalheTesteProps) {
     const sufixoId = testeId ? ` #${testeId.replace(/^#+/, "")}` : "";
 
     const router = useRouter();
-    if (!router.isReady) return null;
+    const rawId = router.query.id;
+    const id = Array.isArray(rawId) ? rawId[0] ?? "" : rawId ?? "";
 
-    const id = router.query.id;
-
-    const {testes, urlVideo} = useDetalhesTeste(id);
+    const { testes, urlVideo } = useDetalhesTeste(router.isReady ? id : "");
 
     const passosValidacao = (testes?.passos ?? []).map((passo) => ({
         id: String(passo.id),
@@ -79,50 +109,17 @@ export default function DetalhesTestePage({
         focoDiff: false,
     }));
 
-    const STATUS_APROVADO = ["PASSOU", "APROVADO", "PASSED", "SUCESSO"];
-
-    const normalizarStatus = (status: string): "PASSOU" | "NAO_PASSOU" =>
-        STATUS_APROVADO.includes(status?.toUpperCase()) ? "PASSOU" : "NAO_PASSOU";
-
-    const formatarDuracao = (ms: number): string => {
-        if (ms < 1000) return `${ms}ms`;
-        const s = ms / 1000;
-        if (s < 60) return `${s.toFixed(1)}s`;
-        const min = Math.floor(s / 60);
-        return `${min}min ${Math.round(s % 60)}s`;
-    };
-
-    const adaptarPasso = (p: Passo, index: number): ResultadoPasso => {
-        const status = normalizarStatus(p.status);
-
-        return {
-            id: String(p.id),
-            numero: index + 1,
-            titulo: p.titulo,
-            descricao: p.descricao || undefined,
-            status,
-            tempoExecucaoMs: p.duracaoMs,
-            tempoExecucaoLabel: formatarDuracao(p.duracaoMs),
-            erroDetalhe:
-                status === "NAO_PASSOU" ? p.erro ?? p.diagnostico : undefined,
-            tags: [
-                ...(p.tipo ? [p.tipo] : []),
-                ...(p.criterioMinimo ? ["Critério mínimo"] : []),
-            ],
-            screenshot: p.screenshotDepoisUrl
-        };
-    };
-
-    const execucaoParaResultado = (execucao: ExecucaoDetalhe): DadosResultadoTeste => ({
-
-        passos: execucao.passos.map(adaptarPasso),
-    });
-
-
-    const resultadoTeste = useMemo(
-        () => (testes ? execucaoParaResultado(testes) : null),
+    const resultadoTeste = useMemo<DadosResultadoTeste | null>(
+        () =>
+            testes
+                ? {
+                    passos: testes.passos.map(adaptarPasso),
+                }
+                : null,
         [testes]
     );
+
+    if (!router.isReady) return null;
 
     const componenteResultad = !resultadoTeste ? <>
         <p>Os testes estão sendo carregados</p>
