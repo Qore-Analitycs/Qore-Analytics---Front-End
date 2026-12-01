@@ -21,9 +21,13 @@ interface ModalUsuarioProps {
   onUsuarioCriado?: () => void;
 }
 
-export default function ModalUsuario({ aberto, onFechar }: ModalUsuarioProps) {
+export default function ModalUsuario({
+  aberto,
+  onFechar,
+  onUsuarioCriado,
+}: ModalUsuarioProps) {
   const { cadastrarU } = useUsuario();
-  const { projetos } = useProjeto();
+  const { projetos, carregandoProjetos } = useProjeto();
 
   const [nomeUsuario, setNomeUsuario] = useState<string>("");
   const [email, setEmail] = useState<string>("");
@@ -55,6 +59,7 @@ export default function ModalUsuario({ aberto, onFechar }: ModalUsuarioProps) {
       nome: nomeUsuario.trim(),
       email: email.trim(),
       projeto: projetoSelecionado,
+      projetoId: projetoSelecionado,
       senha,
       perfilId: cargoSelecionado,
     };
@@ -70,7 +75,11 @@ export default function ModalUsuario({ aberto, onFechar }: ModalUsuarioProps) {
         setProjetoSelecionado(undefined);
         setCargoSelecionado(undefined);
         setSenha("");
-        onFechar();
+        if (onUsuarioCriado) {
+          onUsuarioCriado();
+        } else {
+          onFechar();
+        }
       }
     } finally {
       setEnviando(false);
@@ -127,11 +136,15 @@ export default function ModalUsuario({ aberto, onFechar }: ModalUsuarioProps) {
             disabled={enviando}
           />
 
-          <div className={styles.campoEmpresa}>
+          <div className={styles.campoProjeto}>
             <Select
               id="projeto-usuario"
               label="Projeto"
-              placeholder="Selecione um projeto"
+              placeholder={
+                carregandoProjetos
+                  ? "Carregando projetos..."
+                  : "Selecione um projeto"
+              }
               icone={faDiagramProject}
               opcoes={projetos.map((item) => ({
                 valor: String(item.id),
@@ -145,7 +158,7 @@ export default function ModalUsuario({ aberto, onFechar }: ModalUsuarioProps) {
               onChange={(valor) => {
                 setProjetoSelecionado(valor !== "" ? Number(valor) : undefined);
               }}
-              disabled={enviando}
+              disabled={enviando || carregandoProjetos}
             />
           </div>
 

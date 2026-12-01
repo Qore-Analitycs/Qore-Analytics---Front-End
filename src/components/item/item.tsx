@@ -6,6 +6,7 @@ import { Empresa } from "@/@types/empresa";
 type ItemProps = {
   page?: string;
   usuario?: Usuario;
+  nomeProjeto?: string;
   projeto?: Projeto;
   empresa?: Empresa;
 };
@@ -18,7 +19,37 @@ const formatarCargo = (cargo: unknown): string => {
   return String(cargo);
 };
 
-const Item = ({ page, usuario, projeto, empresa }: ItemProps) => {
+const formatarProjetoUsuario = (
+  usuario: Usuario,
+  nomeProjeto?: string
+): string => {
+  if (nomeProjeto?.trim()) return nomeProjeto.trim();
+  if (usuario.projetoNome?.trim()) return usuario.projetoNome.trim();
+
+  if (
+    usuario.projeto &&
+    typeof usuario.projeto === "object" &&
+    "nome" in usuario.projeto
+  ) {
+    return usuario.projeto.nome?.trim() || "—";
+  }
+
+  if (typeof usuario.projeto === "string" && usuario.projeto.trim()) {
+    return usuario.projeto.trim();
+  }
+
+  if (typeof usuario.projeto === "number") {
+    return `#${usuario.projeto}`;
+  }
+
+  if (typeof usuario.projetoId === "number") {
+    return `#${usuario.projetoId}`;
+  }
+
+  return "—";
+};
+
+const Item = ({ page, usuario, nomeProjeto, projeto, empresa }: ItemProps) => {
   return (
     <>
       {page === "historicoTestes" && usuario && (
@@ -35,9 +66,8 @@ const Item = ({ page, usuario, projeto, empresa }: ItemProps) => {
           <td className={styles.celulaEmpresa}>Empresa Matriz</td>
           <td>
             <span
-              className={`${styles.badgeStatus} ${
-                usuario.ativo ? styles.badgeSucesso : styles.badgeInativo
-              }`}
+              className={`${styles.badgeStatus} ${usuario.ativo ? styles.badgeSucesso : styles.badgeInativo
+                }`}
             >
               {usuario.ativo ? "Ativo" : "Inativo"}
             </span>
@@ -56,12 +86,13 @@ const Item = ({ page, usuario, projeto, empresa }: ItemProps) => {
             </div>
           </td>
           <td className={styles.celulaCargo}>{formatarCargo(usuario.cargo)}</td>
-          <td className={styles.celulaEmpresa}>{usuario.projeto ?? "—"}</td>
+          <td className={styles.celulaProjetoUsuario}>
+            {formatarProjetoUsuario(usuario, nomeProjeto)}
+          </td>
           <td>
             <span
-              className={`${styles.badgeStatus} ${
-                usuario.ativo ? styles.badgeSucesso : styles.badgeInativo
-              }`}
+              className={`${styles.badgeStatus} ${usuario.ativo ? styles.badgeSucesso : styles.badgeInativo
+                }`}
             >
               {usuario.ativo ? "Ativo" : "Inativo"}
             </span>
@@ -78,16 +109,15 @@ const Item = ({ page, usuario, projeto, empresa }: ItemProps) => {
           </td>
           <td>
             <span
-              className={`${styles.badgeStatus} ${
-                projeto.ativo ? styles.badgeSucesso : styles.badgeInativo
-              }`}
+              className={`${styles.badgeStatus} ${projeto.ativo ? styles.badgeSucesso : styles.badgeInativo
+                }`}
             >
               {projeto.status || (projeto.ativo ? "Ativo" : "Inativo")}
             </span>
           </td>
         </tr>
       )}
-       {page === "empresas" && empresa && (
+      {page === "empresas" && empresa && (
         <tr className={styles.trCard}>
           <td className={styles.celulaProjeto}>{empresa.nome}</td>
           <td className={styles.celulaNUsuarios}>
@@ -95,9 +125,8 @@ const Item = ({ page, usuario, projeto, empresa }: ItemProps) => {
           </td>
           <td>
             <span
-              className={`${styles.badgeStatus} ${
-                empresa ? styles.badgeSucesso : styles.badgeInativo
-              }`}
+              className={`${styles.badgeStatus} ${empresa ? styles.badgeSucesso : styles.badgeInativo
+                }`}
             >
               {empresa.status || (empresa.status ? "Ativo" : "Inativo")}
             </span>
