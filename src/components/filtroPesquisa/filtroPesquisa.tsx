@@ -228,6 +228,90 @@ const FiltroPesquisa = ({
                         onClick={(e) => e.stopPropagation()}
                     >
                         {/* Conteúdo do quadrado inferior entra aqui */}
+                        {/* <p className={styles.testeInferior}>Teste</p> */}
+                        {/* <div className={styles.campo}>
+                            <Select .... />
+                        </div> */}
+                        <div className={styles.listaCamposPainel}>
+                            {ehVarianteUsuarios ? (
+                                <>
+                                    <div className={styles.campoPainel}>
+                                        <Select
+                                            label="CARGO"
+                                            placeholder="Todos os Cargos"
+                                            opcoes={opcoesCargo}
+                                            valor={cargo}
+                                            onChange={(valor) => setCargo(valor)}
+                                        />
+                                    </div>
+                                    <div className={styles.campoPainel}>
+                                        <Select
+                                            label="STATUS"
+                                            placeholder="Todos os status"
+                                            opcoes={opcoesStatus}
+                                            valor={status}
+                                            onChange={(valor) => setStatus(valor)}
+                                        />
+                                    </div>
+                                    <div className={styles.campoPainel}>
+                                        <Select
+                                            label="EMPRESA"
+                                            placeholder="Nenhuma selecionada"
+                                            opcoes={opcoesEmpresa}
+                                            valor={empresa}
+                                            onChange={(valor) => setEmpresa(valor)}
+                                        />
+                                    </div>
+                                </>
+                            ) : (
+                                <>
+                                    <div className={styles.campoPainel}>
+                                        <Select
+                                            label="TIPO"
+                                            placeholder="Todos os Tipos"
+                                            opcoes={opcoesTipo}
+                                            valor={tipo}
+                                            onChange={(valor) => setTipo(valor)}
+                                        />
+                                    </div>
+                                    <div className={styles.campoPainel}>
+                                        <Select
+                                            label="STATUS"
+                                            placeholder="Todos os status"
+                                            opcoes={opcoesStatus}
+                                            valor={status}
+                                            onChange={(valor) => setStatus(valor)}
+                                        />
+                                    </div>
+                                    <div className={styles.campoPainel}>
+                                        <Select
+                                            label="PERIODO"
+                                            placeholder="Últimos 30 dias"
+                                            opcoes={opcoesPeriodo}
+                                            valor={periodo}
+                                            onChange={(valor) => setPeriodo(valor)}
+                                        />
+                                    </div>
+                                    <div className={styles.campoPainel}>
+                                        <Select
+                                            label="RESPONSAVEL"
+                                            placeholder="Nenhum selecionado"
+                                            opcoes={opcoesResponsavel}
+                                            valor={responsavel}
+                                            onChange={(valor) => setResponsavel(valor)}
+                                        />
+                                    </div>
+                                </>
+                            )}
+
+                            <div className={styles.botaoPainel}>
+                                <Botao
+                                    variante="laranja"
+                                    texto="Buscar"
+                                    onPress={handleBuscar}
+                                />
+                            </div>
+                        </div>
                     </div>
                 </div>
             )}
