@@ -16,9 +16,10 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 24px;
+  gap: 40px;
   width: 100%;
   flex-wrap: wrap;
+  margin-bottom: 30px;
 }
 
 .titulo {

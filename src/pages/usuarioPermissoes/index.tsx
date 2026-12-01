@@ -61,7 +61,7 @@ export default function UsuarioPermissoes() {
             </div>
             <div className={styles.containerBotao}>
               <Botao
-                texto="Criar novo usuário"
+                texto="+ Criar novo usuário"
                 tamanho="compacto"
                 onPress={() => setModalAberto(true)}
               />

@@ -95,11 +95,6 @@ export default function Login() {
         <div className={styles.containerDireito}>
           <div className={styles.texto}>
             <h1 className={styles.titulo}>Acesse sua conta corporativa</h1>
-
-            <p>
-              Insira suas credenciais corporativas para gerenciar seus clusters,
-              suítes de teste e integrações CI/CD.
-            </p>
           </div>
 
           {/* Formulário */}
@@ -147,33 +142,13 @@ export default function Login() {
                   {erros.senha}
                 </span>
               )}
-
-              <p className={styles.esqueceuSenha}>esqueceu sua senha?</p>
             </div>
 
-            {/* Botão Entrar */}
             <div className={styles.botaoEntrar}>
               <Botao page="" texto="Entrar" />
             </div>
           </form>
 
-          {/* Login alternativo */}
-          <div>
-            <div className={styles.divisorContainer}>
-              <hr />
-              <p>OU</p>
-              <hr />
-            </div>
-
-            <div className={styles.botoes}>
-              <div className={styles.botaoAlternativo}>
-                <Botao variante="alternativo" texto="Google" />
-              </div>
-              <div className={styles.botaoAlternativo}>
-                <Botao variante="alternativo" texto="GitHub" />
-              </div>
-            </div>
-          </div>
         </div>
       </section>
     </main>
