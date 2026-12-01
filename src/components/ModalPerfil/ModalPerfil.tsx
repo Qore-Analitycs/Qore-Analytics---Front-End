@@ -21,7 +21,6 @@ interface ModalPerfilProps {
 export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
   const router = useRouter();
   const { atualizarU } = useUsuario({
-    carregarAutomaticamente: false,
     buscarPerfilLogado: false,
   });
 
@@ -191,12 +190,10 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
           <div className={styles.profileInfo}>
             <div className={styles.metaItem}>
               <span>Empresa</span>
-              <strong>Nome empresa</strong>
+              <strong>{nome}</strong>
             </div>
 
             <div className={styles.metaItem}>
-              <span>Membro desde</span>
-              <strong>05/06/2025</strong>
             </div>
           </div>
 
@@ -314,11 +311,6 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
                 )}
               </div>
             </div>
-
-            <p className={styles.formNote}>
-              Mínimo de 8 caracteres. Deixe em branco para manter a senha atual.
-            </p>
-
             {/* BOTÕES */}
             <div className={styles.formActions}>
               <div className={styles.containerBotao} onClick={onFechar}>

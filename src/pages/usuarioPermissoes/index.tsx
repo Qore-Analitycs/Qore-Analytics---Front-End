@@ -17,10 +17,20 @@ import styles from "./usuarioPermissoes.module.css";
 export default function UsuarioPermissoes() {
   const [modalAberto, setModalAberto] = useState(false);
 
-  const { projetos } = useProjeto();
-  const { filtrosAtivos, buscarUsuarios, listarU } = useUsuario({
-    carregarAutomaticamente: false,
+  const { projetos = [] } = useProjeto();
+
+  const {
+    u,
+    carregando,
+    filtrosAtivos,
+    pagina,
+    totalPaginas,
+    buscarUsuarios,
+    listarU,
+    mudarPagina,
+  } = useUsuario({
     buscarPerfilLogado: false,
+    tamanhoPagina: 10,
   });
 
   const opcoesProjeto = useMemo<OpcaoSelect[]>(
@@ -41,7 +51,7 @@ export default function UsuarioPermissoes() {
 
   const handleUsuarioCriado = () => {
     setModalAberto(false);
-    void listarU(filtrosAtivos);
+    void listarU(filtrosAtivos, 1);
   };
 
   return (
@@ -58,7 +68,7 @@ export default function UsuarioPermissoes() {
             </div>
             <div className={styles.containerBotao}>
               <Botao
-                texto="Criar novo usuário"
+                texto="+ Criar novo usuário"
                 tamanho="compacto"
                 onPress={() => setModalAberto(true)}
               />
@@ -73,7 +83,14 @@ export default function UsuarioPermissoes() {
             onBuscar={handleBuscarUsuarios}
           />
 
-          <Lista page="usuarioPermissoes" />
+          <Lista
+            page="usuarioPermissoes"
+            usuarios={u}
+            carregando={carregando}
+            pagina={pagina}
+            totalPaginas={totalPaginas}
+            onMudarPagina={(novaPagina) => void mudarPagina(novaPagina)}
+          />
         </AppLayout>
       </main>
 

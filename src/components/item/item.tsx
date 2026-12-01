@@ -1,3 +1,5 @@
+"use client";
+
 import { useRouter } from "next/navigation";
 import styles from "./item.module.css";
 import { Usuario } from "@/@types/usuario";
@@ -145,7 +147,7 @@ const Item = ({
     );
   }
 
-if (page === "empresas" && empresa) {
+  if (page === "empresas" && empresa) {
     const isAtivo = empresaEstaAtiva(empresa);
 
     return (
