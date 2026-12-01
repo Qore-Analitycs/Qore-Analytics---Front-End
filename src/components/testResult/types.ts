@@ -12,6 +12,7 @@ export type ResultadoPasso = {
     tempoExecucaoLabel?: string;
     erroDetalhe?: string;
     tags?: string[];
+    screenshot?: string;
 };
 
 export type DadosResultadoTeste = {

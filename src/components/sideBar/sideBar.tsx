@@ -17,6 +17,8 @@ export type SideBarProps = {
   onFechar?: () => void;
 };
 
+type PerfilUsuario = "ADMIN" | "QA" | "DEV";
+
 const ITENS_NAVEGACAO = [
   {
     id: "painel",
@@ -56,6 +58,46 @@ const ITENS_NAVEGACAO = [
   },
 ];
 
+const PERMISSOES_CARGO: Record<
+  PerfilUsuario,
+  {
+    itensMenu: string[] | "ALL";
+    rotasPermitidas: string[] | "ALL";
+    rotaPadrao: string;
+  }
+> = {
+  ADMIN: {
+    itensMenu: "ALL",
+    rotasPermitidas: "ALL",
+    rotaPadrao: "/dashboard",
+  },
+  QA: {
+    itensMenu: ["painel", "criacaoDeTeste", "historico", "projetos"],
+    rotasPermitidas: [
+      "/dashboard",
+      "/criacaoDeTeste",
+      "/historico",
+      "/projetos",
+      "/DetalhesTeste",
+      "/login",
+    ],
+    rotaPadrao: "/dashboard",
+  },
+  DEV: {
+    itensMenu: ["historico"],
+    rotasPermitidas: ["/historico", "/DetalhesTeste", "/login"],
+    rotaPadrao: "/historico",
+  },
+};
+
+const obterPerfilUsuario = (cargo: string): PerfilUsuario | null => {
+  const normalizado = cargo.trim().toUpperCase();
+  if (normalizado === "ADMIN" || normalizado === "ADMINISTRADOR") return "ADMIN";
+  if (normalizado === "QA") return "QA";
+  if (normalizado === "DEV" || normalizado === "DESENVOLVEDOR") return "DEV";
+  return null;
+};
+
 const obterIniciais = (nome: string) => {
   const nomeLimpo = nome.trim();
   if (!nomeLimpo) return "QA";
@@ -89,6 +131,9 @@ export default function SideBar({
   const [carregando, setCarregando] = useState(false);
 
   const estaExpandida = expandida !== undefined ? expandida : expandidaInterna;
+
+const perfil = obterPerfilUsuario(cargo);
+  const regraPerfil = perfil ? PERMISSOES_CARGO[perfil] : null;
 
   const definirExpandida = (novoValor: boolean) => {
     if (expandida === undefined) {
@@ -134,6 +179,28 @@ export default function SideBar({
   useEffect(() => {
     getMe();
   }, []);
+
+ useEffect(() => {
+    if (!regraPerfil || !router.isReady) return;
+    if (regraPerfil.rotasPermitidas === "ALL") return;
+
+    const rotaPermitida = regraPerfil.rotasPermitidas.some((rota) =>
+      router.pathname.startsWith(rota)
+    );
+
+    if (!rotaPermitida) {
+      router.replace(regraPerfil.rotaPadrao);
+    }
+  }, [regraPerfil, router]);
+
+ const itensPermitidos =
+    carregando && !cargo
+      ? []
+      : !regraPerfil || regraPerfil.itensMenu === "ALL"
+      ? ITENS_NAVEGACAO
+      : ITENS_NAVEGACAO.filter((item) =>
+          regraPerfil.itensMenu.includes(item.id)
+        );
 
   const nomeExibicao = nome || (carregando ? "Carregando..." : "Usuário");
   const cargoExibicao = cargo || (carregando ? "" : "Cargo não informado");
@@ -181,7 +248,7 @@ export default function SideBar({
           </div>
 
           <nav className={styles.navegacao}>
-            {ITENS_NAVEGACAO.map((item) => {
+            {itensPermitidos.map((item) => {
               const ehAtivo =
                 item.href !== "#" && router.pathname === item.href;
 
