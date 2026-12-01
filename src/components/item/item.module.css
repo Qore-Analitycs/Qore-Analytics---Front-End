@@ -98,6 +98,11 @@
     text-align: center;
 }
 
+.celulaProjetoUsuario {
+    color: #64748B;
+    text-align: center;
+}
+
 /* 2.1 Colunas Gerenciamento de Projetos e Empresas */
 .celulaProjeto,
 .celulaEmpresaNome {
