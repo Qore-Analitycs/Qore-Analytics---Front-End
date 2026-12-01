@@ -30,6 +30,7 @@ export type ExecucoesRecentesProps = {
     titulo?: string;
     subtitulo?: string;
     filtroInicial?: FiltroExecucao;
+    limite?: number;
 };
 
 const EXECUCOES_PADRAO: ItemExecucao[] = [
@@ -131,6 +132,7 @@ export default function ExecucoesRecentes({
     titulo = "Execuções Recentes",
     subtitulo = "Últimas 6 execuções dos pipelines de teste (atualizado há 2 min)",
     filtroInicial = "todas",
+    limite = 6,
 }: ExecucoesRecentesProps) {
     const [filtroAtivo, setFiltroAtivo] =
         useState<FiltroExecucao>(filtroInicial);
@@ -140,6 +142,9 @@ export default function ExecucoesRecentes({
         if (filtroAtivo === "com_falha") return item.status === "falhou";
         return true;
     });
+
+    const execucoesExibidas =
+        limite > 0 ? execucoesFiltradas.slice(0, limite) : execucoesFiltradas;
 
     return (
         <Card className={styles.cardContainer}>
@@ -199,13 +204,13 @@ export default function ExecucoesRecentes({
                         <span>Início</span>
                     </div>
 
-                    {execucoesFiltradas.length === 0 ? (
+                    {execucoesExibidas.length === 0 ? (
                         <div className={styles.estadoVazio}>
                             Nenhuma execução encontrada para o filtro selecionado.
                         </div>
                     ) : (
                         <ul className={styles.listaExecucoes}>
-                            {execucoesFiltradas.map((item) => {
+                            {execucoesExibidas.map((item) => {
                                 const classeIcone =
                                     MAPA_CLASSES_ICONE[item.status];
                                 const classeBadge =
