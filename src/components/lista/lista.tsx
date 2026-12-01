@@ -1,127 +1,118 @@
-import {useUsuario} from "@/hooks/useUsuario";
+"use client";
+
 import styles from "./lista.module.css";
-import {Usuario} from "@/@types/usuario";
 import Item from "../item/item";
-import {ProjetoService} from "@/services/projetoService";
-import {useProjeto} from "@/hooks/useProjeto";
-import {useEffect} from "react";
-import {useEmpresa} from "@/hooks/useEmpresa";
-import useHistorico from "@/hooks/useHistorico";
-import {IExecucaoData} from "@/@types/execucao";
+import { useUsuario } from "@/hooks/useUsuario";
+import { useProjeto } from "@/hooks/useProjeto";
+import { useEmpresa } from "@/hooks/useEmpresa";
+import { useHistorico } from "@/hooks/useHistorico";
+
+type ListaPageType =
+  | "listaHistorico"
+  | "projetos"
+  | "usuarioPermissoes"
+  | "empresas";
 
 type ListaProps = {
-    page?: string;
+  page?: ListaPageType;
 };
 
-export default function Lista({page}: ListaProps) {
-    const {u} = useUsuario();
-    const {projetos} = useProjeto();
-    const {empresas} = useEmpresa();
-    const {testes} = useHistorico()
+export default function Lista({ page }: ListaProps) {
+  const { u = [] } = useUsuario();
+  const { projetos = [] } = useProjeto();
+  const { empresas = [] } = useEmpresa();
+  const { historico = [] } = useHistorico({
+    carregarAutomaticamente: page === "listaHistorico",
+  });
 
-    return (
-        <>
-            {page === "listaHistorico" && (
-                <section className={styles.section}>
-                    <div className={styles.tabelaWrapper}>
-                        <table className={styles.tabelaLista}>
-                            <thead>
-                            <tr>
-                                <th>ID</th>
-                                <th className={styles.thAlinhadoEsquerda}>Projeto</th>
-                                <th>Case de Teste</th>
-                                <th>Responsável</th>
-                                <th>Data</th>
-                                <th>Status</th>
-                            </tr>
-                            </thead>
+  if (!page) return null;
 
-                            <tbody>
-                            {testes.map((item) => (
-                                <Item
-                                    key={item.execucaoId}
-                                    page="historicoTestes"
-                                    itemHistorico={item}
-                                />
-                            ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            )}
+  return (
+    <section className={styles.section}>
+      <div className={styles.tabelaWrapper}>
+        <table className={styles.tabelaLista}>
+          {page === "listaHistorico" && (
+            <>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th className={styles.thAlinhadoEsquerda}>Projeto</th>
+                  <th>Case de Teste</th>
+                  <th>Responsável</th>
+                  <th>Data</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {historico.map((item) => (
+                  <Item
+                    key={item.execucaoId}
+                    page="historicoTestes"
+                    itemHistorico={item}
+                  />
+                ))}
+              </tbody>
+            </>
+          )}
 
-            {page === "projetos" && (
-                <section className={styles.section}>
-                    <div className={styles.tabelaWrapper}>
-                        <table className={styles.tabelaLista}>
-                            <thead>
-                            <tr>
-                                <th className={styles.thAlinhadoEsquerda}>Projeto</th>
-                                <th className={styles.thAlinhadoEsquerda}>Empresa</th>
-                                <th>N Usuarios</th>
-                                <th>Status</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            {projetos.map((projeto) => (
-                                <Item key={projeto.id} page="projetos" projeto={projeto}/>
-                            ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            )}
-            {page === "usuarioPermissoes" && (
-                <section className={styles.section}>
-                    <div className={styles.tabelaWrapper}>
-                        <table className={styles.tabelaLista}>
-                            <thead>
-                            <tr>
-                                <th className={styles.thAlinhadoEsquerda}>Usuário</th>
-                                <th className={styles.thAlinhadoEsquerda}>Cargo</th>
-                                <th>Projeto</th>
-                                <th>Status</th>
-                            </tr>
-                            </thead>
+          {page === "projetos" && (
+            <>
+              <thead>
+                <tr>
+                  <th className={styles.thAlinhadoEsquerda}>Projeto</th>
+                  <th className={styles.thAlinhadoEsquerda}>Empresa</th>
+                  <th>N Usuarios</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {projetos.map((projeto) => (
+                  <Item key={projeto.id} page="projetos" projeto={projeto} />
+                ))}
+              </tbody>
+            </>
+          )}
 
-                            <tbody>
-                            {u.map((usuario) => (
-                                <Item
-                                    key={usuario.id}
-                                    page="usuarioPermissoes"
-                                    usuario={usuario}
-                                />
-                            ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            )}
-            {page === "empresas" && (
-                <section className={styles.section}>
-                    <div className={styles.tabelaWrapper}>
-                        <table className={styles.tabelaLista}>
-                            <thead>
-                            <tr>
-                                <th className={styles.thAlinhadoEsquerda}>Empresa</th>
-                                <th className={styles.thAlinhadoEsquerda}>N Projeto</th>
-                                <th>Status</th>
-                            </tr>
-                            </thead>
+          {page === "usuarioPermissoes" && (
+            <>
+              <thead>
+                <tr>
+                  <th className={styles.thAlinhadoEsquerda}>Usuário</th>
+                  <th className={styles.thAlinhadoEsquerda}>Cargo</th>
+                  <th>Projeto</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {u.map((usuario) => (
+                  <Item
+                    key={usuario.id}
+                    page="usuarioPermissoes"
+                    usuario={usuario}
+                  />
+                ))}
+              </tbody>
+            </>
+          )}
 
-                            <tbody>
-                            {empresas.map((empresa) => (
-                                <Item
-                                    key={empresa.id}
-                                    page="empresas"
-                                    empresa={empresa}
-                                />
-                            ))}
-                            </tbody>
-                        </table>
-                    </div>
-                </section>
-            )}
-        </>
-    );
+          {page === "empresas" && (
+            <>
+              <thead>
+                <tr>
+                  <th className={styles.thAlinhadoEsquerda}>Empresa</th>
+                  <th className={styles.thAlinhadoEsquerda}>N Projeto</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {empresas.map((empresa) => (
+                  <Item key={empresa.id} page="empresas" empresa={empresa} />
+                ))}
+              </tbody>
+            </>
+          )}
+        </table>
+      </div>
+    </section>
+  );
 }
