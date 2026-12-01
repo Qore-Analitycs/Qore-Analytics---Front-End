@@ -15,7 +15,7 @@ type ListaProps = {
 
 function gerarPaginas(
   paginaAtual: number,
-  totalPaginas: number
+  totalPaginas: number,
 ): (number | "...")[] {
   if (totalPaginas <= 7) {
     return Array.from({ length: totalPaginas }, (_, i) => i + 1);
@@ -55,8 +55,8 @@ export default function Lista({
   totalPaginas = 1,
   onMudarPagina,
 }: ListaProps) {
-  const { projetos } = useProjeto();
-  const { empresas } = useEmpresa();
+  const { projetos, carregandoProjetos } = useProjeto();
+  const { empresas, carregando: carregandoEmpresas } = useEmpresa();
 
   return (
     <>
@@ -91,10 +91,31 @@ export default function Lista({
                   <th>Status</th>
                 </tr>
               </thead>
+
               <tbody>
-                {projetos.map((projeto) => (
-                  <Item key={projeto.id} page="projetos" projeto={projeto} />
-                ))}
+                {carregandoProjetos ? (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      style={{ textAlign: "center", padding: "1rem" }}
+                    >
+                      Carregando projetos...
+                    </td>
+                  </tr>
+                ) : projetos.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={4}
+                      style={{ textAlign: "center", padding: "1rem" }}
+                    >
+                      Nenhum projeto encontrado.
+                    </td>
+                  </tr>
+                ) : (
+                  projetos.map((projeto) => (
+                    <Item key={projeto.id} page="projetos" projeto={projeto} />
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -169,7 +190,7 @@ export default function Lista({
                     >
                       {item}
                     </button>
-                  )
+                  ),
                 )}
               </div>
             </div>
@@ -180,23 +201,46 @@ export default function Lista({
       {page === "empresas" && (
         <section className={styles.section}>
           <div className={styles.tabelaWrapper}>
-            <table className={styles.tabelaLista}>
+            <table
+              className={styles.tabelaLista}
+              style={{ tableLayout: "fixed" }}
+            >
               <thead>
                 <tr>
                   <th className={styles.thAlinhadoEsquerda}>Empresa</th>
-                  <th className={styles.thAlinhadoEsquerda}>N Projeto</th>
+                  <th>N Projeto</th>
                   <th>Status</th>
                 </tr>
               </thead>
 
               <tbody>
-                {empresas.map((empresa) => (
-                  <Item
-                    key={empresa.id}
-                    page="empresas"
-                    empresa={empresa}
-                  />
-                ))}
+                {carregandoEmpresas ? (
+                  <tr>
+                    <td
+                      colSpan={3}
+                      style={{ textAlign: "center", padding: "1rem" }}
+                    >
+                      Carregando empresas...
+                    </td>
+                  </tr>
+                ) : empresas.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={3}
+                      style={{ textAlign: "center", padding: "1rem" }}
+                    >
+                      Nenhuma empresa encontrada.
+                    </td>
+                  </tr>
+                ) : (
+                  empresas.map((empresa) => (
+                    <Item
+                      key={empresa.id}
+                      page="empresas"
+                      empresa={empresa}
+                    />
+                  ))
+                )}
               </tbody>
             </table>
           </div>
