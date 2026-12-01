@@ -528,8 +528,16 @@
   display: none;
 }
 
+.caminhoResponse {
+  display: none;
+}
+
 /* Responsividade para telas menores */
 @media (max-width: 750px) {
+
+  .caminhoResponse {
+    display: block;
+  }
   .gridInferior {
     grid-template-columns: 1fr;
   }
