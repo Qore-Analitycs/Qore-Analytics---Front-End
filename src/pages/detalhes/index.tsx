@@ -5,6 +5,7 @@ import styles from './detalhes.module.css';
 
 import SideBar from "../../components/sideBar/sideBar";
 import SideBarResponse from "../../components/sideBarResponse/sideBarResponse";
+import CaminhoResponse from "../../components/caminhoResponse/caminhoResponse";
 // Componente responsável por renderizar os ícones
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 
@@ -23,6 +24,8 @@ export default function DetalhesPage() {
       </Head>
 
       <div className={styles.sideBarResponse}><SideBarResponse/></div>
+      <div className={styles.caminhoResponse}><CaminhoResponse/></div>
+
 
       {/* ==========================================
           CONTAINER PRINCIPAL
