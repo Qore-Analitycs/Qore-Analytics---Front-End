@@ -1,0 +1,114 @@
+.container {
+  width: 100%;
+  height: 70px;
+
+  background-color: #2D3133;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  padding: 0 15px;
+  box-sizing: border-box;
+
+  /* margin-bottom: 100px; */
+
+  position: static;
+  top: 0;
+  left: 0;
+
+  z-index: 1000;
+}
+
+.menu,
+.logoResponse {
+  width: 40px;
+  height: 40px;
+
+
+
+  /* background-color: orange; */
+
+  display: flex;
+
+  align-items: center;
+  
+
+  /* flex-shrink: 0; */
+
+  cursor: pointer;
+}
+
+.iconeMenu {
+  font-size: 50px;
+  color: aliceblue;
+}
+
+.barraLaranja {
+  width: 100%;
+  background-color: #2D3133;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 0 20px;
+  max-height: 0;
+  opacity: 0;
+  overflow: hidden;
+  pointer-events: none;
+  box-sizing: border-box;
+  transition:
+    max-height 0.35s ease,
+    opacity 0.25s ease,
+    padding 0.35s ease;
+}
+
+.barraAberta {
+  max-height: 400px;
+  opacity: 1;
+  padding: 24px 20px;
+  pointer-events: auto;
+}
+
+.listaMenu {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 16px; /* Espaço entre cada linha do menu em cima quando fica responsivo */
+  color: var(--branco, #FFFFFF);
+  font-size: var(--fonte-padrao, 16px);
+  font-weight: var(--peso-semibold, 600);
+}
+
+.itemMenu {
+    width: 100%;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+
+
+
+.iconeFimMenu {
+  color: var(--branco, #FFFFFF);
+  font-size: var(--fonte-pequena, 12px);
+  opacity: 0.9;
+  text-align: center;
+}
+
+.botaoMenu {
+  cursor: pointer;
+}
+
+.iconeCoberto {
+  width: 24px;
+  font-size: 19px;
+  color: #FFFFFF;
+  margin: 10px;
+}
+
+/* Estiliza o texto */
+.textoMenu {
+  color: #FFFFFF;
+  font-size: 16px;
+}
