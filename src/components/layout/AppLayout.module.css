@@ -52,7 +52,7 @@
 
 @media (max-width: 768px) {
     .conteudoPrincipal {
-        margin-left: 64px;
+        margin-left: 0px;
         padding: 24px 16px 48px;
     }
 }

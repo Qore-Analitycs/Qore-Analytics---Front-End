@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import styles from "./sideBar.module.css";
 import ModalPerfil from "../ModalPerfil/ModalPerfil";
 import { UsuarioService } from "@/services/usuarioService";
@@ -120,10 +120,13 @@ export default function SideBar({
   avatarUrl,
   nomeUsuario = "",
   cargoUsuario = "",
+  aberto,
+  onFechar,
 }: SideBarProps) {
   const router = useRouter();
   const [expandidaInterna, setExpandidaInterna] = useState(false);
   const [fixada, setFixada] = useState(false);
+  const [menuMobileAbertoInterno, setMenuMobileAbertoInterno] = useState(false);
   const [nome, setNome] = useState<string>(nomeUsuario);
   const [cargo, setCargo] = useState<string>(cargoUsuario);
   const [pathFoto, setPathFoto] = useState<string | null>(avatarUrl || null);
@@ -131,8 +134,25 @@ export default function SideBar({
   const [carregando, setCarregando] = useState(false);
 
   const estaExpandida = expandida !== undefined ? expandida : expandidaInterna;
+  const menuMobileAberto =
+    aberto !== undefined ? aberto : menuMobileAbertoInterno;
 
-const perfil = obterPerfilUsuario(cargo);
+  const fecharMenuMobile = () => {
+    if (aberto === undefined) {
+      setMenuMobileAbertoInterno(false);
+    }
+    onFechar?.();
+  };
+
+  const alternarMenuMobile = () => {
+    if (menuMobileAberto) {
+      fecharMenuMobile();
+    } else if (aberto === undefined) {
+      setMenuMobileAbertoInterno(true);
+    }
+  };
+
+  const perfil = obterPerfilUsuario(cargo);
   const regraPerfil = perfil ? PERMISSOES_CARGO[perfil] : null;
 
   const definirExpandida = (novoValor: boolean) => {
@@ -180,7 +200,7 @@ const perfil = obterPerfilUsuario(cargo);
     getMe();
   }, []);
 
- useEffect(() => {
+  useEffect(() => {
     if (!regraPerfil || !router.isReady) return;
     if (regraPerfil.rotasPermitidas === "ALL") return;
 
@@ -193,7 +213,11 @@ const perfil = obterPerfilUsuario(cargo);
     }
   }, [regraPerfil, router]);
 
- const itensPermitidos =
+  useEffect(() => {
+    fecharMenuMobile();
+  }, [router.pathname]);
+
+  const itensPermitidos =
     carregando && !cargo
       ? []
       : !regraPerfil || regraPerfil.itensMenu === "ALL"
@@ -208,8 +232,41 @@ const perfil = obterPerfilUsuario(cargo);
 
   return (
     <>
+      {/* Barra fixa no topo exclusiva do Mobile */}
+      <header className={styles.mobileHeader}>
+        <div className={styles.mobileMarca}>
+          <img
+            src="/imgs/LogoMinimalista.png"
+            alt="Qore Analytics"
+            className={styles.logoImg}
+          />
+          <span className={styles.marcaTexto}>Qore QA</span>
+        </div>
+
+        <button
+          type="button"
+          className={styles.btnHamburguer}
+          onClick={alternarMenuMobile}
+          aria-label={menuMobileAberto ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={menuMobileAberto}
+        >
+          {menuMobileAberto ? <X size={22} /> : <Menu size={22} />}
+        </button>
+      </header>
+
+      {/* Overlay escuro abaixo do menu quando aberto no mobile */}
+      {menuMobileAberto && (
+        <div
+          className={styles.overlayMobile}
+          onClick={fecharMenuMobile}
+          aria-hidden="true"
+        />
+      )}
+
       <aside
-        className={`${styles.sideBar} ${estaExpandida ? styles.expandida : ""}`}
+        className={`${styles.sideBar} ${estaExpandida ? styles.expandida : ""} ${
+          menuMobileAberto ? styles.mobileAberta : ""
+        }`}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         aria-label="Barra lateral de navegação"
@@ -257,7 +314,11 @@ const perfil = obterPerfilUsuario(cargo);
                   key={item.id}
                   href={item.href}
                   onClick={(e) => {
-                    if (item.href === "#") e.preventDefault();
+                    if (item.href === "#") {
+                      e.preventDefault();
+                      return;
+                    }
+                    fecharMenuMobile();
                   }}
                   className={`${styles.link} ${
                     ehAtivo ? styles.linkAtivo : ""
@@ -276,7 +337,10 @@ const perfil = obterPerfilUsuario(cargo);
 
         <div
           className={styles.containerPerfil}
-          onClick={() => setModalAberto(true)}
+          onClick={() => {
+            fecharMenuMobile();
+            setModalAberto(true);
+          }}
         >
           <hr className={styles.linhaPerfil} />
           <a

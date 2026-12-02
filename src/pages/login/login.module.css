@@ -1,4 +1,4 @@
-    .main {
+.main {
         display: flex;
         background-color: var(--cor-fundo);
     }
@@ -221,4 +221,142 @@
 
     .botaoEntrar {
         margin-top: 10px;
+    }
+
+    /* =========================================
+       RESPONSIVIDADE (SOMENTE TABLET E MOBILE)
+       ========================================= */
+
+    @media (max-width: 1024px) {
+        .ladoEsquerdo {
+            padding: 32px 36px;
+        }
+
+        .imagemIlustracao {
+            max-width: 260px;
+            margin-bottom: 24px;
+        }
+    }
+
+    @media (max-width: 768px) {
+        .main {
+            flex-direction: column;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .ladoEsquerdo {
+            width: 100%;
+            min-height: 40vh;
+            padding: 32px 20px 110px;
+            justify-content: flex-start;
+            overflow: hidden;
+        }
+
+        .fundoGlass {
+            border-right: none;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .superior {
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .superior img:first-child {
+            height: 44px;
+        }
+
+        .superior img:last-child {
+            height: 28px;
+        }
+
+        .conteudoCentro {
+            display: none;
+        }
+
+        .quadradoLaranja {
+            width: 220px;
+            height: 220px;
+            top: -40px;
+            left: 55%;
+        }
+
+        .quadradoAzul {
+            width: 220px;
+            height: 220px;
+            bottom: -40px;
+            right: 55%;
+        }
+
+        .ladoDireito {
+            width: 100%;
+            min-height: auto;
+            padding: 0 20px 40px;
+            margin-top: -85px;
+            position: relative;
+            z-index: 4;
+            box-sizing: border-box;
+            align-items: flex-start;
+        }
+
+        .containerDireito {
+            width: 100%;
+            max-width: 420px;
+            min-height: auto;
+            background-color: #ffffff;
+            border-radius: 16px;
+            padding: 36px 24px 40px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.12);
+            gap: 28px;
+            box-sizing: border-box;
+        }
+
+        .texto {
+            text-align: center;
+        }
+
+        .titulo {
+            font-size: 1.5rem;
+            line-height: 1.25;
+        }
+
+        .formulario {
+            gap: 20px;
+        }
+
+        .botaoEntrar {
+            margin-top: 12px;
+        }
+    }
+
+    @media (max-width: 420px) {
+        .ladoEsquerdo {
+            min-height: 370px;
+            padding: 28px 16px 96px;
+        }
+
+        .superior img:first-child {
+            height: 38px;
+        }
+
+        .superior img:last-child {
+            height: 24px;
+        }
+
+        .ladoDireito {
+            padding: 0 16px 32px;
+            margin-top: -75px;
+        }
+
+        .containerDireito {
+            padding: 32px 20px 36px;
+            gap: 24px;
+        }
+
+        .titulo {
+            font-size: 1.35rem;
+        }
     }

@@ -67,10 +67,11 @@
     }
 
     .titulo {
-        font-size: 1.875rem;
+        display: none;
     }
 
     .containerBotao {
         width: 100%;
+        margin-top: 40px;
     }
 }

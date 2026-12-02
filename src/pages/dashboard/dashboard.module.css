@@ -70,6 +70,10 @@
 
 @media (max-width: 768px) {
     .tituloPrincipal {
-        font-size: 1.875rem;
+        display: none;
     }
+
+    .gridMonitoramento {
+        margin-top: 60px;
+    }    
 }
