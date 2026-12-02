@@ -1,12 +1,15 @@
-"use client";
-
-import { useRouter } from "next/navigation";
+import { useRouter } from "next/router";
 import styles from "./item.module.css";
-import { Usuario } from "@/@types/usuario";
-import { Projeto } from "@/@types/projeto";
-import { Empresa } from "@/@types/empresa";
-import { HistoricoExecucao } from "@/@types/historico";
+import type { Usuario } from "@/@types/usuario";
+import type { Projeto } from "@/@types/projeto";
+import type { Empresa } from "@/@types/empresa";
+import type { IExecucaoData } from "@/@types/execucao";
+import type { HistoricoExecucao } from "@/@types/historico";
 import { empresaEstaAtiva } from "@/services/empresa";
+import {
+  resolverStatusHistorico,
+  type CategoriaStatusHistorico,
+} from "@/services/historicoService";
 
 type PageType =
   | "historicoTestes"
@@ -15,33 +18,59 @@ type PageType =
   | "empresas";
 
 type ItemProps = {
-  page?: PageType;
+  page?: PageType | string;
   usuario?: Usuario;
   projeto?: Projeto;
   empresa?: Empresa;
-  itemHistorico?: HistoricoExecucao;
+  itemHistorico?: HistoricoExecucao | IExecucaoData;
   onClick?: () => void;
+};
+
+const MAPA_CLASSES_STATUS: Record<CategoriaStatusHistorico, string> = {
+  Sucesso: styles.badgeSucesso,
+  Falha: styles.badgeFalha,
+  "Em execução": styles.badgeEmExecucao,
 };
 
 const formatarCampoTexto = (
   valor: unknown,
-  fallback = "Não informado",
+  fallback = "Não informado"
 ): string => {
   if (!valor) return fallback;
+
   if (Array.isArray(valor)) {
     const nomes = valor
-      .map((v) =>
-        typeof v === "object" && v && "nome" in v
-          ? (v as { nome?: string }).nome
-          : String(v),
+      .map((item) =>
+        typeof item === "object" && item && "nome" in item
+          ? (item as { nome?: string }).nome
+          : String(item)
       )
       .filter(Boolean);
     return nomes.length > 0 ? nomes.join(", ") : fallback;
   }
+
   if (typeof valor === "object" && "nome" in valor) {
     return String((valor as { nome?: string }).nome || fallback);
   }
+
   return String(valor);
+};
+
+const formatarProjetoUsuario = (usuario: Usuario): string => {
+  if (usuario.projeto !== undefined && usuario.projeto !== null) {
+    if (typeof usuario.projeto === "number") {
+      return `#${usuario.projeto}`;
+    }
+
+    const textoProjeto = formatarCampoTexto(usuario.projeto, "").trim();
+    if (textoProjeto) return textoProjeto;
+  }
+
+  if (typeof usuario.projetoId === "number") {
+    return `#${usuario.projetoId}`;
+  }
+
+  return "—";
 };
 
 const Item = ({
@@ -55,38 +84,68 @@ const Item = ({
   const router = useRouter();
 
   if (page === "historicoTestes" && itemHistorico) {
+    const idExecucao =
+      itemHistorico.execucaoId !== undefined &&
+        itemHistorico.execucaoId !== null
+        ? String(itemHistorico.execucaoId).trim()
+        : "";
+    const podeNavegar = idExecucao.length > 0;
+
+    const categoriaStatus = resolverStatusHistorico(
+      itemHistorico.statusTeste,
+      itemHistorico.statusBadge
+    );
+    const classeBadgeHistorico =
+      MAPA_CLASSES_STATUS[categoriaStatus] || styles.badgeEmExecucao;
+
+    const navegarDetalhe = () => {
+      onClick?.();
+      if (!podeNavegar) return;
+      void router.push(`/DetalhesTeste/${encodeURIComponent(idExecucao)}`);
+    };
+
     return (
       <tr
-        onClick={() => {
-          onClick?.();
-          router.push(`/DetalhesTeste/${itemHistorico.execucaoId}`);
-        }}
-        className={styles.trCard}
+        onClick={podeNavegar || onClick ? navegarDetalhe : undefined}
+        onKeyDown={
+          podeNavegar
+            ? (event) => {
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                navegarDetalhe();
+              }
+            }
+            : undefined
+        }
+        tabIndex={podeNavegar ? 0 : undefined}
+        className={`${styles.trCard} ${podeNavegar ? styles.trCardClicavel : ""
+          }`.trim()}
       >
-        <td className={styles.celulaUsuario}>
-          <div className={styles.infoUsuario}>
-            <span className={styles.nomeUsuario}>
-              {itemHistorico.execucaoId}
-            </span>
-          </div>
+        <td className={styles.celulaId}>
+          {idExecucao ? `#${idExecucao}` : "-"}
         </td>
-        <td className={styles.celulaEmpresa}>{itemHistorico.projetoNome}</td>
-        <td className={styles.celulaCargo}>
-          {formatarCampoTexto(itemHistorico.tituloTeste)}
+
+        <td className={styles.celulaEmpresaTexto}>
+          {itemHistorico.projetoNome || "—"}
         </td>
+
+        <td className={styles.celulaCasoTeste}>
+          {itemHistorico.tituloTeste || "Teste sem título"}
+        </td>
+
+        <td className={styles.celulaResponsavel}>
+          {itemHistorico.executadoPorResumo ||
+            itemHistorico.executadoPorNome ||
+            "Não informado"}
+        </td>
+
+        <td className={styles.celulaData}>
+          {itemHistorico.dataExecucao || "—"}
+        </td>
+
         <td>
-          <span className={styles.badgeStatus}>
-            {itemHistorico.executadoPorNome}
-          </span>
-        </td>
-        <td>
-          <span className={styles.badgeStatus}>
-            {itemHistorico.dataExecucao}
-          </span>
-        </td>
-        <td>
-          <span className={styles.badgeStatus}>
-            {itemHistorico.statusTeste}
+          <span className={`${styles.badgeStatus} ${classeBadgeHistorico}`}>
+            {itemHistorico.statusTeste || categoriaStatus}
           </span>
         </td>
       </tr>
@@ -107,14 +166,13 @@ const Item = ({
         <td className={styles.celulaCargo}>
           {formatarCampoTexto(usuario.cargo)}
         </td>
-        <td className={styles.celulaEmpresa}>
-          {formatarCampoTexto(usuario.projeto, "—")}
+        <td className={styles.celulaProjetoUsuario}>
+          {formatarProjetoUsuario(usuario)}
         </td>
         <td>
           <span
-            className={`${styles.badgeStatus} ${
-              usuario.ativo ? styles.badgeSucesso : styles.badgeInativo
-            }`}
+            className={`${styles.badgeStatus} ${usuario.ativo ? styles.badgeSucesso : styles.badgeInativo
+              }`}
           >
             {usuario.ativo ? "Ativo" : "Inativo"}
           </span>
@@ -125,6 +183,7 @@ const Item = ({
 
   if (page === "projetos" && projeto) {
     const isAtivo = Boolean(projeto.ativo);
+
     return (
       <tr onClick={onClick} className={styles.trCard}>
         <td className={styles.celulaProjeto}>{projeto.nome}</td>
@@ -136,9 +195,8 @@ const Item = ({
         </td>
         <td>
           <span
-            className={`${styles.badgeStatus} ${
-              isAtivo ? styles.badgeSucesso : styles.badgeInativo
-            }`}
+            className={`${styles.badgeStatus} ${isAtivo ? styles.badgeSucesso : styles.badgeInativo
+              }`}
           >
             {projeto.status || (isAtivo ? "Ativo" : "Inativo")}
           </span>
@@ -156,9 +214,8 @@ const Item = ({
         <td className={styles.celulaNUsuarios}>{empresa.totalProjetos ?? 0}</td>
         <td>
           <span
-            className={`${styles.badgeStatus} ${
-              isAtivo ? styles.badgeSucesso : styles.badgeInativo
-            }`}
+            className={`${styles.badgeStatus} ${isAtivo ? styles.badgeSucesso : styles.badgeInativo
+              }`}
           >
             {isAtivo ? "Ativo" : "Inativo"}
           </span>

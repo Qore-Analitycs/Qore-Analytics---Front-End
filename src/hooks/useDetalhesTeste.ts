@@ -1,38 +1,39 @@
-import {api, apiLocal} from "@/services/api";
-import {useEffect, useState} from "react";
-import {Execucao} from "@/@types/execucao";
-import {ExecucaoDetalhe} from "@/@types/execucaoDetalhe";
+import { api, apiLocal } from "@/services/api";
+import { useEffect, useState } from "react";
+import type { ExecucaoDetalhe } from "@/@types/execucaoDetalhe";
 
-const useHistorico = (id:string) => {
-    const [testes, setTestes] = useState<ExecucaoDetalhe | null >(null);
-    const [urlVideo, setUrlVideo] = useState<string | null>(null);
+const useDetalhesTeste = (id: string) => {
+  const [testes, setTestes] = useState<ExecucaoDetalhe | null>(null);
 
-    async function listarTeste(id: string) {
-        try {
-            const response = await api.get(`/Playwright/execucoes/${id}`);
+  useEffect(() => {
+    if (!id) return;
 
-            setTestes(response.data);
+    let ativo = true;
 
-            console.log(response.data);
-        } catch (err) {
-            console.error("Erro ao listar histórico:", err);
+    async function carregarDetalhe() {
+      try {
+        const response = await api.get<ExecucaoDetalhe>(
+          `/Playwright/execucoes/${id}`
+        );
+
+        if (ativo) {
+          setTestes(response.data);
         }
+      } catch (err) {
+        console.error("Erro ao listar detalhes do teste:", err);
+      }
     }
 
-    async function exibirVideo(id: string) {
-        try {
-            setUrlVideo(`${apiLocal}Playwright/execucoes/${id}/video`);
-        } catch (err) {
-            console.error("Erro ao listar histórico:", err);
-        }
-    }
+    void carregarDetalhe();
 
-    useEffect(() => {
-        listarTeste(id);
-        exibirVideo(id);
-    }, [id]);
+    return () => {
+      ativo = false;
+    };
+  }, [id]);
 
-    return {testes, setTestes, urlVideo};
+  const urlVideo = id ? `${apiLocal}Playwright/execucoes/${id}/video` : null;
+
+  return { testes, setTestes, urlVideo };
 };
 
-export default useHistorico;
+export default useDetalhesTeste;

@@ -88,6 +88,16 @@ export interface FiltrosHistoricoFormulario {
 }
 
 /**
+ * Filtros complementares aplicados localmente sobre a lista retornada por GET /api/Playwright/historico.
+ */
+export interface FiltrosHistoricoLocais {
+  busca?: string;
+  tipo?: string;
+  status?: string;
+  periodo?: string;
+}
+
+/**
  * Resposta alternativa caso o backend envolva a lista em um objeto paginado.
  */
 export interface RespostaListaHistorico {

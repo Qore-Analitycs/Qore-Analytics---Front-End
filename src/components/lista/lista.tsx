@@ -19,6 +19,7 @@ type ListaProps = {
   usuarios?: Usuario[];
   historico?: HistoricoExecucao[];
   carregando?: boolean;
+  erro?: string | null;
   pagina?: number;
   totalPaginas?: number;
   onMudarPagina?: (novaPagina: number) => void;
@@ -26,7 +27,7 @@ type ListaProps = {
 
 function gerarPaginas(
   paginaAtual: number,
-  totalPaginas: number,
+  totalPaginas: number
 ): (number | "...")[] {
   if (totalPaginas <= 7) {
     return Array.from({ length: totalPaginas }, (_, i) => i + 1);
@@ -58,11 +59,20 @@ function gerarPaginas(
   ];
 }
 
+const renderLinhaEstado = (colSpan: number, mensagem: string) => (
+  <tr className={styles.linhaEstado}>
+    <td colSpan={colSpan} className={styles.celulaEstado}>
+      {mensagem}
+    </td>
+  </tr>
+);
+
 export default function Lista({
   page,
   usuarios = [],
   historico,
   carregando = false,
+  erro = null,
   pagina = 1,
   totalPaginas = 1,
   onMudarPagina,
@@ -70,8 +80,9 @@ export default function Lista({
   const {
     projetos = [],
     carregandoProjetos = false,
-    pagina: paginaProjetos,
-    totalPaginas: totalPaginasProjetos,
+    erro: erroProjetos = null,
+    pagina: paginaProjetos = 1,
+    totalPaginas: totalPaginasProjetos = 1,
     mudarPagina: mudarPaginaProjetos,
   } = useProjeto({
     carregarAutomaticamente: page === "projetos",
@@ -85,6 +96,7 @@ export default function Lista({
   const {
     historico: historicoInterno = [],
     carregando: carregandoHistoricoInterno = false,
+    erro: erroHistoricoInterno = null,
   } = useHistorico({
     carregarAutomaticamente: page === "listaHistorico" && !usarHistoricoExterno,
   });
@@ -95,6 +107,7 @@ export default function Lista({
   const isCarregandoHistorico = usarHistoricoExterno
     ? carregando
     : carregandoHistoricoInterno;
+  const mensagemErroHistorico = erro ?? erroHistoricoInterno;
 
   if (!page) return null;
 
@@ -133,33 +146,21 @@ export default function Lista({
                 </tr>
               </thead>
               <tbody>
-                {isCarregandoHistorico ? (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      style={{ textAlign: "center", padding: "1rem" }}
-                    >
-                      Carregando histórico...
-                    </td>
-                  </tr>
-                ) : listaHistoricoExibida.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={6}
-                      style={{ textAlign: "center", padding: "1rem" }}
-                    >
-                      Nenhum histórico encontrado.
-                    </td>
-                  </tr>
-                ) : (
-                  listaHistoricoExibida.map((item) => (
-                    <Item
-                      key={item.execucaoId}
-                      page="historicoTestes"
-                      itemHistorico={item}
-                    />
-                  ))
-                )}
+                {isCarregandoHistorico && listaHistoricoExibida.length === 0
+                  ? renderLinhaEstado(6, "Carregando histórico de testes...")
+                  : listaHistoricoExibida.length === 0
+                    ? renderLinhaEstado(
+                        6,
+                        mensagemErroHistorico ??
+                          "Nenhuma execução encontrada para os filtros aplicados."
+                      )
+                    : listaHistoricoExibida.map((item) => (
+                        <Item
+                          key={String(item.execucaoId)}
+                          page="historicoTestes"
+                          itemHistorico={item}
+                        />
+                      ))}
               </tbody>
             </>
           )}
@@ -175,29 +176,20 @@ export default function Lista({
                 </tr>
               </thead>
               <tbody>
-                {carregandoProjetos ? (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      style={{ textAlign: "center", padding: "1rem" }}
-                    >
-                      Carregando projetos...
-                    </td>
-                  </tr>
-                ) : projetos.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      style={{ textAlign: "center", padding: "1rem" }}
-                    >
-                      Nenhum projeto encontrado.
-                    </td>
-                  </tr>
-                ) : (
-                  projetos.map((projeto) => (
-                    <Item key={projeto.id} page="projetos" projeto={projeto} />
-                  ))
-                )}
+                {carregandoProjetos
+                  ? renderLinhaEstado(4, "Carregando projetos...")
+                  : projetos.length === 0
+                    ? renderLinhaEstado(
+                        4,
+                        erroProjetos ?? "Nenhum projeto encontrado."
+                      )
+                    : projetos.map((projeto) => (
+                        <Item
+                          key={projeto.id}
+                          page="projetos"
+                          projeto={projeto}
+                        />
+                      ))}
               </tbody>
             </>
           )}
@@ -213,33 +205,17 @@ export default function Lista({
                 </tr>
               </thead>
               <tbody>
-                {carregando ? (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      style={{ textAlign: "center", padding: "1rem" }}
-                    >
-                      Carregando usuários...
-                    </td>
-                  </tr>
-                ) : usuarios.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={4}
-                      style={{ textAlign: "center", padding: "1rem" }}
-                    >
-                      Nenhum usuário encontrado.
-                    </td>
-                  </tr>
-                ) : (
-                  usuarios.map((usuario) => (
-                    <Item
-                      key={usuario.id}
-                      page="usuarioPermissoes"
-                      usuario={usuario}
-                    />
-                  ))
-                )}
+                {carregando
+                  ? renderLinhaEstado(4, "Carregando usuários...")
+                  : usuarios.length === 0
+                    ? renderLinhaEstado(4, "Nenhum usuário encontrado.")
+                    : usuarios.map((usuario) => (
+                        <Item
+                          key={usuario.id}
+                          page="usuarioPermissoes"
+                          usuario={usuario}
+                        />
+                      ))}
               </tbody>
             </>
           )}
@@ -254,29 +230,17 @@ export default function Lista({
                 </tr>
               </thead>
               <tbody>
-                {carregandoEmpresas ? (
-                  <tr>
-                    <td
-                      colSpan={3}
-                      style={{ textAlign: "center", padding: "1rem" }}
-                    >
-                      Carregando empresas...
-                    </td>
-                  </tr>
-                ) : empresas.length === 0 ? (
-                  <tr>
-                    <td
-                      colSpan={3}
-                      style={{ textAlign: "center", padding: "1rem" }}
-                    >
-                      Nenhuma empresa encontrada.
-                    </td>
-                  </tr>
-                ) : (
-                  empresas.map((empresa) => (
-                    <Item key={empresa.id} page="empresas" empresa={empresa} />
-                  ))
-                )}
+                {carregandoEmpresas
+                  ? renderLinhaEstado(3, "Carregando empresas...")
+                  : empresas.length === 0
+                    ? renderLinhaEstado(3, "Nenhuma empresa encontrada.")
+                    : empresas.map((empresa) => (
+                        <Item
+                          key={empresa.id}
+                          page="empresas"
+                          empresa={empresa}
+                        />
+                      ))}
               </tbody>
             </>
           )}
@@ -309,7 +273,7 @@ export default function Lista({
                   >
                     {item}
                   </button>
-                ),
+                )
             )}
           </div>
         </div>
