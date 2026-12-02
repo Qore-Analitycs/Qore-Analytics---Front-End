@@ -3,7 +3,7 @@ import ScriptHeader from "./ScriptHeader/ScriptHeader";
 import TestMetadata from "./TestMetadata/TestMetadata";
 import ConditionList from "./ConditionList/ConditionList";
 import ValidationTable from "./ValidationTable/ValidationTable";
-import { ItemCondicao, PassoValidacao, ResumoRoteiro } from "./types";
+import { DadosRoteiro, ItemCondicao, PassoValidacao, ResumoRoteiro } from "./types";
 import styles from "./documentoGerado.module.css";
 
 const MOCK_PRE_CONDICOES: ItemCondicao[] = [
@@ -70,8 +70,10 @@ type DocumentoGeradoProps = {
     criteriosIniciais?: ItemCondicao[];
     passosIniciais?: PassoValidacao[];
     carregandoIA?: boolean;
-    onAssinarRoteiro?: (passos: PassoValidacao[]) => void;
-    onExecutarTesteIA?: (passos: PassoValidacao[]) => void;
+    readOnly?: boolean;
+    mode?: "edit" | "view";
+    onAssinarRoteiro?: (passos: PassoValidacao[], dadosRoteiro?: DadosRoteiro) => void;
+    onExecutarTesteIA?: (passos: PassoValidacao[], dadosRoteiro?: DadosRoteiro) => void;
 };
 
 const DocumentoGerado = ({
@@ -84,14 +86,38 @@ const DocumentoGerado = ({
     criteriosIniciais = MOCK_CRITERIOS_ACEITACAO,
     passosIniciais = PASSOS_MOCK_INICIAIS,
     carregandoIA = false,
+    readOnly = false,
+    mode = "edit",
     onAssinarRoteiro,
     onExecutarTesteIA,
 }: DocumentoGeradoProps) => {
+    const isReadOnly = readOnly || mode === "view";
     const [titulo, setTitulo] = useState(tituloInicial);
     const [resumo, setResumo] = useState<ResumoRoteiro>(resumoInicial);
     const [preCondicoes, setPreCondicoes] = useState<ItemCondicao[]>(preCondicoesIniciais);
     const [criterios, setCriterios] = useState<ItemCondicao[]>(criteriosIniciais);
     const [passos, setPassos] = useState<PassoValidacao[]>(passosIniciais);
+
+    const montarDadosRoteiro = (): DadosRoteiro => ({
+        titulo,
+        commit: commitInicial,
+        autor: autorInicial,
+        data: dataInicial,
+        resumo,
+        preCondicoes,
+        criteriosAceitacao: criterios,
+        passos,
+    });
+
+    if (isReadOnly) {
+        return (
+            <ValidationTable
+                passos={passos}
+                readOnly
+                mode="view"
+            />
+        );
+    }
 
     return (
         <article className={styles.folhaSulfite}>
@@ -131,8 +157,10 @@ const DocumentoGerado = ({
                 passos={passos}
                 onChangePassos={setPassos}
                 carregandoIA={carregandoIA}
-                onAssinarRoteiro={() => onAssinarRoteiro?.(passos)}
-                onExecutarTesteIA={() => onExecutarTesteIA?.(passos)}
+                readOnly={isReadOnly}
+                mode={mode}
+                onAssinarRoteiro={() => onAssinarRoteiro?.(passos, montarDadosRoteiro())}
+                onExecutarTesteIA={() => onExecutarTesteIA?.(passos, montarDadosRoteiro())}
             />
         </article>
     );

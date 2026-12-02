@@ -1,60 +1,163 @@
+import { useEffect, useMemo, useState } from "react";
+import Head from "next/head";
+import type { Usuario } from "@/@types/usuario";
+import AppLayout from "@/components/layout/AppLayout";
 import Botao from "@/components/botao/botao";
 import CardsTestes from "@/components/card/card2";
-import FiltroPesquisa from "@/components/filtroPesquisa/filtroPesquisa";
+import FiltroPesquisa, {
+  type DadosFiltro,
+} from "@/components/filtroPesquisa/filtroPesquisa";
+import type { OpcaoSelect } from "@/components/select/select";
 import Lista from "@/components/lista/lista";
-import SideBar from "@/components/sideBar/sideBar";
+import { useHistorico } from "@/hooks/useHistorico";
+import {
+  converterFiltrosHistoricoParaApi,
+  extrairFiltrosLocaisHistorico,
+} from "@/services/historicoService";
+import { UsuarioService } from "@/services/usuarioService";
 import styles from "./historicoTeste.module.css";
-import { useState } from "react";
+
+const OPCOES_TIPO_BASE: OpcaoSelect[] = [
+  { valor: "todos", texto: "Todos os Tipos" },
+  { valor: "web", texto: "Web" },
+  { valor: "api", texto: "API" },
+];
+
+const OPCOES_STATUS_HISTORICO: OpcaoSelect[] = [
+  { valor: "todos", texto: "Todos os status" },
+  { valor: "sucesso", texto: "Sucesso / Aprovado" },
+  { valor: "falho", texto: "Falho" },
+  { valor: "em_execucao", texto: "Em execução" },
+];
+
+const OPCOES_PERIODO_HISTORICO: OpcaoSelect[] = [
+  { valor: "todos", texto: "Todo o período" },
+  { valor: "30dias", texto: "Últimos 30 dias" },
+  { valor: "7dias", texto: "Últimos 7 dias" },
+  { valor: "hoje", texto: "Hoje" },
+];
 
 export default function HistoricoTeste() {
-  const [sidebarExpandida, setSidebarExpandida] = useState(false);
+  const {
+    historico,
+    carregando,
+    erro,
+    projetosDisponiveis,
+    responsaveisDisponiveis,
+    tiposDisponiveis,
+    buscarHistorico,
+  } = useHistorico();
+
+  const [usuariosSistema, setUsuariosSistema] = useState<Usuario[]>([]);
+
+  useEffect(() => {
+    let ativo = true;
+
+    async function carregarUsuariosFiltro() {
+      try {
+        const resposta = await UsuarioService.listar({ tamanhoPagina: 100 });
+        if (ativo) {
+          setUsuariosSistema(resposta.itens ?? []);
+        }
+      } catch {
+        // Fallback silencioso: mantém apenas os executores vindos do histórico
+      }
+    }
+
+    void carregarUsuariosFiltro();
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
+
+  const opcoesProjeto = useMemo<OpcaoSelect[]>(
+    () => [
+      { valor: "todos", texto: "Todos os Projetos" },
+      ...projetosDisponiveis,
+    ],
+    [projetosDisponiveis],
+  );
+
+  const opcoesTipo = useMemo<OpcaoSelect[]>(() => {
+    const mapa = new Map<string, string>();
+    OPCOES_TIPO_BASE.forEach((op) => mapa.set(op.valor, op.texto));
+    tiposDisponiveis.forEach((op) => {
+      if (!mapa.has(op.valor)) {
+        mapa.set(op.valor, op.texto);
+      }
+    });
+    return Array.from(mapa.entries()).map(([valor, texto]) => ({
+      valor,
+      texto,
+    }));
+  }, [tiposDisponiveis]);
+
+  const opcoesResponsavel = useMemo<OpcaoSelect[]>(() => {
+    const mapa = new Map<string, string>();
+
+    responsaveisDisponiveis.forEach((op) => {
+      mapa.set(op.valor, op.texto);
+    });
+
+    usuariosSistema.forEach((usuario) => {
+      if (usuario.id && usuario.nome?.trim()) {
+        mapa.set(usuario.id, usuario.nome.trim());
+      }
+    });
+
+    const opcoesOrdenadas = Array.from(mapa.entries())
+      .map(([valor, texto]) => ({ valor, texto }))
+      .sort((a, b) => a.texto.localeCompare(b.texto, "pt-BR"));
+
+    return [
+      { valor: "nenhum", texto: "Nenhum selecionado" },
+      ...opcoesOrdenadas,
+    ];
+  }, [responsaveisDisponiveis, usuariosSistema]);
+
+  const handleBuscarHistorico = (filtrosFormulario: DadosFiltro) => {
+    const filtrosApi = converterFiltrosHistoricoParaApi(filtrosFormulario);
+    const filtrosLocais = extrairFiltrosLocaisHistorico(filtrosFormulario);
+    void buscarHistorico(filtrosApi, filtrosLocais);
+  };
 
   return (
     <>
-      <main className={styles.main}>
-        <div
-          className={`${styles.layoutShell} ${
-            sidebarExpandida ? styles.layoutShellExpandido : ""
-          }`}
-        >
-          <div className={styles.sidebarContainer}>
-            <SideBar
-              expandida={sidebarExpandida}
-              onExpandidaChange={setSidebarExpandida}
-            />
+      <Head>
+        <title>Histórico de Testes | Qore Analytics</title>
+      </Head>
+
+      <AppLayout maxWidth="1520px" containerClassName={styles.container}>
+        <header className={styles.superior}>
+          <div className={styles.superiorTexto}>
+            <h1 className={styles.titulo}>Histórico de Testes</h1>
           </div>
-          <section className={styles.ladoDireito}>
-            <div className={styles.container}>
-              <div className={styles.superior}>
-                <div className={styles.superiorTexto}>
-                  <h1>Listagem de Testes</h1>
-                  <h1 className={styles.titulo}>Histórico de Testes</h1>
-                  <p>
-                    Repositório unificado de auditoria, execuções automatizadas
-                    (Web E2E & APIs) e rastreabilidade contínua de suítes de
-                    teste.
-                  </p>
-                </div>
-                <div className={styles.botoes}>
-                  <div className={styles.containerBotao}>
-                    <Botao
-                      texto="Gerar Relatório"
-                      tamanho="compacto"
-                      variante="branco"
-                    />
-                  </div>
-                  <div className={styles.containerBotao}>
-                    <Botao texto="Nova Execução" tamanho="compacto" />
-                  </div>
-                </div>
-              </div>
-              <CardsTestes />
-              <FiltroPesquisa />
-              <Lista page="listaHistorico" />
+          <div className={styles.botoes}>
+            <div className={styles.containerBotao}>
+              <Botao texto="Nova Execução" tamanho="compacto" />
             </div>
-          </section>
-        </div>
-      </main>
+          </div>
+        </header>
+
+        <CardsTestes />
+
+        <FiltroPesquisa
+          opcoesProjeto={opcoesProjeto}
+          opcoesTipo={opcoesTipo}
+          opcoesStatus={OPCOES_STATUS_HISTORICO}
+          opcoesPeriodo={OPCOES_PERIODO_HISTORICO}
+          opcoesResponsavel={opcoesResponsavel}
+          onBuscar={handleBuscarHistorico}
+        />
+
+        <Lista
+          page="listaHistorico"
+          historico={historico}
+          carregando={carregando}
+          erro={erro}
+        />
+      </AppLayout>
     </>
   );
 }

@@ -8,6 +8,7 @@ import Botao from "@/components/botao/botao";
 import { faEnvelope, faLock } from "@fortawesome/free-solid-svg-icons";
 import Input from "@/components/input/input";
 import { login } from "../../services/authService";
+import { toastErro, toastInfo, toastSucesso } from "@/utils/toast";
 
 export default function Login() {
   const router = useRouter();
@@ -24,33 +25,34 @@ export default function Login() {
     evento.preventDefault();
     try {
       await userSchema.validate({ email, senha }, { abortEarly: false });
-
       setErros({});
     } catch (erro) {
-      if (erro instanceof yup.ValidationError) {
-        const novosErros: {
-          email?: string;
-          senha?: string;
-        } = {};
+      const mensagemPadrao = "Email ou senha incorretos";
+      const novosErros: { email?: string; senha?: string } = {
+        email: mensagemPadrao,
+        senha: mensagemPadrao,
+      };
 
+      if (erro instanceof yup.ValidationError) {
         erro.inner.forEach((item) => {
-          if (item.path) {
-            novosErros[item.path as "email" | "senha"] = item.message;
+          if (item.path === "email" || item.path === "senha") {
+            novosErros[item.path] = item.message || mensagemPadrao;
           }
         });
-
-        setErros(novosErros);
       }
+
+      setErros(novosErros);
       return;
     }
     try {
       const resposta = await login(email, senha);
-      alert("Login bem sucedido!");
-      await router.push("/historicoTeste");
+      toastInfo("Login realizado com sucesso!");
+      await router.push("/historico");
     } catch (error) {
       setErros({
         email: "Email ou senha incorretos",
         senha: "Email ou senha incorretos",
+
       });
     }
   };
@@ -93,11 +95,6 @@ export default function Login() {
         <div className={styles.containerDireito}>
           <div className={styles.texto}>
             <h1 className={styles.titulo}>Acesse sua conta corporativa</h1>
-
-             <p className={styles.subtituloTexto}>
-              Insira suas credenciais corporativas para gerenciar seus clusters,
-              suítes de teste e integrações CI/CD.
-            </p>
           </div>
 
           {/* Formulário */}
@@ -131,9 +128,9 @@ export default function Login() {
               <Input
                 name="senha"
                 type="password"
-                className={styles.inputSenha}
                 icone={faLock}
                 label="Senha"
+                tamanho="padrao"
                 placeholder="Digite sua senha"
                 value={senha}
                 onChange={(event) => setSenha(event.target.value)}
@@ -145,33 +142,13 @@ export default function Login() {
                   {erros.senha}
                 </span>
               )}
-
-              <p className={styles.esqueceuSenha}>esqueceu sua senha?</p>
             </div>
 
-            {/* Botão Entrar */}
             <div className={styles.botaoEntrar}>
               <Botao page="" texto="Entrar" />
             </div>
           </form>
 
-          {/* Login alternativo */}
-          <div>
-            <div className={styles.divisorContainer}>
-              <hr />
-              <p>OU</p>
-              <hr />
-            </div>
-
-            <div className={styles.botoes}>
-              <div className={styles.botaoAlternativo}>
-                <Botao variante="alternativo" texto="GitHub" />
-              </div>
-              <div className={styles.botaoAlternativo}>
-                <Botao variante="alternativo" texto="GitHub" />
-              </div>
-            </div>
-          </div>
         </div>
       </section>
     </main>

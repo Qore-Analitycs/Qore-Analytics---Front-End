@@ -3,6 +3,7 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+
 :root {
   /* SHADCN UI VARIABLES */
   --background: oklch(1 0 0);
@@ -54,7 +55,7 @@ body {
 
 body {
   color: var(--foreground);
-  background: var(--background);
+  background: var(--cor-fundo);
   color: black;
 }
 
@@ -163,9 +164,69 @@ a {
 
   body {
     @apply bg-background text-foreground;
+    font-size: var(--fonte-corpo, 1rem);
+    line-height: var(--lh-corpo, 1.55);
   }
 
   html {
     @apply font-sans;
+    font-size: 16px;
   }
+}
+
+.Toastify__toast--success {
+  & svg {
+    fill: var(--verde)
+  }
+}
+
+.Toastify__toast--info {
+  & svg {
+    fill: var(--laranja)
+  }
+}
+
+.Toastify__toast--error {
+  & svg {
+    fill: var(--destructive);
+  }
+}
+
+/* Barrinha de progresso */
+.Toastify__progress-bar--info {
+  background: color-mix(in srgb, var(--laranja) 100%, transparent 0%) !important;
+}
+
+.Toastify__progress-bar--error {
+  background: color-mix(in srgb, var(--destructive) 100%, transparent 0%) !important;
+}
+
+:root {
+  --toastify-z-index: 99999;
+}
+
+.Toastify__toast-container,
+.Toastify__toast-container--top-right,
+.Toastify__toast-container--info,
+.Toastify__toast-container--success,
+.Toastify__toast-container--error {
+  z-index: 99999 !important;
+}
+
+.Toastify__toast-container {
+  position: fixed !important;
+  z-index: 999999 !important;
+}
+
+/* Toast */
+.Toastify__toast {
+  font-size: 1rem;
+  font-weight: 600;
+  box-shadow: var(--sombra);
+  border-radius: 7px;
+  background-color: var(--branco)
+}
+
+.main {
+  transition: filter 0.25s ease-in-out;
 }

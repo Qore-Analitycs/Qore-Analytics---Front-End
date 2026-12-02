@@ -33,14 +33,20 @@
     object-fit: contain; 
 }
 
+    .ladoEsquerdo h1 {
+        font-size: var(--fonte-titulo);
+        font-weight: var(--peso-bold);
+        line-height: var(--lh-titulo);
+        color: #ffffff;
+        margin-bottom: 16px;
+    }
 
-.conteudoCentro {
-    display: flex; 
-    flex-direction: column; 
-    align-items: center; 
-    width: 100%; 
-    margin: auto 0; 
-}
+    .ladoEsquerdo h2 {
+        font-size: var(--fonte-padrao);
+        font-weight: var(--peso-normal);
+        line-height: var(--lh-corpo);
+        color: #94a3b8;
+    }
 
 
 .imagemIlustracao {
@@ -252,15 +258,21 @@
         padding: 32px 24px;
     }
     .ladoDireito {
-        padding: 24px;
+        width: 50vw;
+        min-height: 100vh;
+        height: auto;
+        padding: 32px 0;
+        display: flex;
+        justify-content: center;
+        align-items: center;
     }
     .containerDireito {
-        width: 95%; 
+        min-height: 50%;
         height: auto;
-        gap: 30px; 
-    }
-    .ladoEsquerdo h1 {
-        font-size: 28px; 
+        width: 80%;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-around;
     }
     .titulo {
         font-size: 30px;
@@ -270,28 +282,17 @@
     }
 }
 
-
-/* ==========================================================================
-   RESPONSIVIDADE MOBILE
-   ========================================================================== */
-@media (max-width: 600px) {
-
-    /*Mudamos a PAGINA PRINCIPAL horizontal --> vertical (empilhado) */
-    .main {
-        flex-direction: column; /* Coloca o ladoEsquerdo em cima e o ladoDireito embaixo */
-        background-color: var(--cor-fundo); /* Garante o fundo cinza claro (#E5E8ED) na parte de baixo da tela */
-        min-height: 100vh; /* Ocupa toda a altura da tela do celular (ex: 874px) */
-        align-items: center; /* Centraliza os blocos no eixo vertical */
+    .texto {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
     }
 
-    /* Transforma o Lado Esquerdo no Quadro Superior */
-    .ladoEsquerdo {
-        width: 100%;
-        min-height: 420px; 
-        height: 48vh; 
-        background-color: #1A2023; 
-        padding: 40px 20px 140px 20px; 
-        justify-content: flex-start; 
+    .titulo {
+        font-size: var(--fonte-titulo);
+        font-weight: var(--peso-bold);
+        line-height: var(--lh-justo);
     }
 
 /*==========================================================================================================================================*/
@@ -316,10 +317,15 @@
         margin-top: 10px;
     }
 
-
-    .superior img:first-child {
-        height: 85px;
-        width: auto; 
+    .erro {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 6px;
+        color: var(--vermelho);
+        font-size: var(--fonte-pequena);
+        font-weight: var(--peso-normal);
+        line-height: var(--lh-compacto);
     }
 
     .superior img:last-child {
@@ -327,14 +333,13 @@
         width: auto; 
     }
 
-    /* Recebe o card branco aqui*/
-    .ladoDireito {
-        width: 100%; 
-        min-height: auto;
-        height: auto;
-        padding: 0 16px 40px 16px;
-        align-items: flex-start;
-        z-index: 10; 
+    .esqueceuSenha {
+        display: flex;
+        align-self: flex-end;
+        color: var(--laranja);
+        font-size: var(--fonte-compacta);
+        font-weight: var(--peso-semibold);
+        line-height: var(--lh-compacto);
     }
 
     /* Transforma containerDireito no Card Branco */
@@ -373,25 +378,21 @@
         gap: 18px; 
     }
 
-
-    .loginAlternativoContainer {
-        display: none;
+    .divisorContainer p {
+        color: var(--cinza-escuro);
+        font-size: var(--fonte-pequena);
+        font-weight: 500;
+        line-height: var(--lh-compacto);
+        margin: 0;
     }
 
-    /* Frase de rodapé */
-    .textoRodapeMobile {
-        display: block; 
-        text-align: center; /* Centraliza a frase no final do cartão branco */
-        font-size: 14px; /* Tamanho de letra igual ao da imagem 2 */
-        font-weight: var(--peso-500); 
-        color: #000000; 
-        margin-top: 4px; 
+    .inputSenha::placeholder {
+        font-size: var(--fonte-padrao);
+        opacity: 1;
+        display: flex;
+        align-self: center;
     }
 
-    /* A segunda parte da frase ("Faça seu login" / "Faça seu registro") na cor laranja */
-    .textoRodapeMobile span {
-        color: var(--laranja); 
-        font-weight: var(--peso-semibold); 
-        cursor: pointer;
+    .botaoEntrar {
+        margin-top: 10px;
     }
-}

@@ -1,15 +1,17 @@
-import React, { useState } from "react";
-import { Check, Pencil, PlusCircle, Trash2, X } from "lucide-react";
+import React, {useState} from "react";
+import {Check, Pencil, PlusCircle, Trash2, X} from "lucide-react";
 import Botao from "../../botao/botao";
-import { PassoValidacao } from "../types";
+import {PassoValidacao} from "../types";
 import styles from "./ValidationTable.module.css";
 
 export type ValidationTableProps = {
     passos: PassoValidacao[];
-    onChangePassos: (novosPassos: PassoValidacao[]) => void;
+    onChangePassos?: (novosPassos: PassoValidacao[]) => void;
     onAssinarRoteiro?: () => void;
     onExecutarTesteIA?: () => void;
     carregandoIA?: boolean;
+    readOnly?: boolean;
+    mode?: "edit" | "view";
 };
 
 type RascunhoPasso = {
@@ -27,18 +29,22 @@ const RASCUNHO_VAZIO: RascunhoPasso = {
 };
 
 const ValidationTable = ({
-    passos,
-    onChangePassos,
-    onAssinarRoteiro,
-    onExecutarTesteIA,
-    carregandoIA = false,
-}: ValidationTableProps) => {
+                             passos,
+                             onChangePassos,
+                             onAssinarRoteiro,
+                             onExecutarTesteIA,
+                             carregandoIA = false,
+                             readOnly = false,
+                             mode = "edit",
+                         }: ValidationTableProps) => {
+    const isReadOnly = readOnly || mode === "view";
     const [idEmEdicao, setIdEmEdicao] = useState<string | null>(null);
     const [isNovoPasso, setIsNovoPasso] = useState(false);
     const [rascunho, setRascunho] = useState<RascunhoPasso>(RASCUNHO_VAZIO);
     const [erroAcao, setErroAcao] = useState(false);
 
     const iniciarEdicao = (passo: PassoValidacao) => {
+        if (isReadOnly) return;
         setIdEmEdicao(passo.id);
         setIsNovoPasso(false);
         setErroAcao(false);
@@ -51,6 +57,7 @@ const ValidationTable = ({
     };
 
     const salvarEdicao = (id: string) => {
+        if (isReadOnly) return;
         if (!rascunho.acao.trim()) {
             setErroAcao(true);
             return;
@@ -59,16 +66,16 @@ const ValidationTable = ({
         const passosAtualizados = passos.map((passo) =>
             passo.id === id
                 ? {
-                      ...passo,
-                      acao: rascunho.acao.trim(),
-                      dadoEntrada: rascunho.dadoEntrada.trim(),
-                      resultadoEsperado: rascunho.resultadoEsperado.trim(),
-                      focoDiff: rascunho.focoDiff,
-                  }
+                    ...passo,
+                    acao: rascunho.acao.trim(),
+                    dadoEntrada: rascunho.dadoEntrada.trim(),
+                    resultadoEsperado: rascunho.resultadoEsperado.trim(),
+                    focoDiff: rascunho.focoDiff,
+                }
                 : passo
         );
 
-        onChangePassos(passosAtualizados);
+        onChangePassos?.(passosAtualizados);
         setIdEmEdicao(null);
         setIsNovoPasso(false);
         setErroAcao(false);
@@ -76,7 +83,7 @@ const ValidationTable = ({
 
     const cancelarEdicao = (id: string) => {
         if (isNovoPasso) {
-            onChangePassos(passos.filter((passo) => passo.id !== id));
+            onChangePassos?.(passos.filter((passo) => passo.id !== id));
         }
 
         setIdEmEdicao(null);
@@ -86,16 +93,18 @@ const ValidationTable = ({
     };
 
     const excluirPasso = (id: string) => {
+        if (isReadOnly) return;
         if (idEmEdicao === id) {
             setIdEmEdicao(null);
             setIsNovoPasso(false);
             setErroAcao(false);
         }
 
-        onChangePassos(passos.filter((passo) => passo.id !== id));
+        onChangePassos?.(passos.filter((passo) => passo.id !== id));
     };
 
     const adicionarPassoManual = () => {
+        if (isReadOnly) return;
         if (isNovoPasso && idEmEdicao) {
             return;
         }
@@ -109,7 +118,7 @@ const ValidationTable = ({
             focoDiff: false,
         };
 
-        onChangePassos([...passos, novoPasso]);
+        onChangePassos?.([...passos, novoPasso]);
         setIdEmEdicao(novoId);
         setIsNovoPasso(true);
         setErroAcao(false);
@@ -126,7 +135,10 @@ const ValidationTable = ({
     };
 
     return (
-        <section className={styles.cardTabela}>
+        <section
+            className={`${styles.cardTabela} ${isReadOnly ? styles.cardTabelaReadOnly : ""
+            }`}
+        >
             <h2 className={styles.titulo}>
                 Roteiro Detalhado de Validação Manual
             </h2>
@@ -134,54 +146,72 @@ const ValidationTable = ({
             <div className={styles.tabelaWrapper}>
                 <table className={styles.tabela}>
                     <thead>
-                        <tr>
+                    <tr>
+                        {!isReadOnly && (
                             <th className={styles.colNumero}>Nº</th>
-                            <th className={styles.colAcao}>AÇÃO / INSTRUÇÃO</th>
-                            <th className={styles.colDado}>DADO DE ENTRADA</th>
-                            <th className={styles.colResultado}>
-                                RESULTADO ESPERADO
-                            </th>
+                        )}
+                        <th className={styles.colAcao}>AÇÃO / INSTRUÇÃO</th>
+                        <th className={styles.colDado}>DADO DE ENTRADA</th>
+                        <th className={styles.colResultado}>
+                            RESULTADO ESPERADO
+                        </th>
+                        {!isReadOnly && (
                             <th className={styles.colAcoes}>AÇÕES</th>
-                        </tr>
+                        )}
+                    </tr>
                     </thead>
 
                     <tbody>
-                        {passos.length === 0 ? (
-                            <tr>
-                                <td colSpan={5} className={styles.estadoVazio}>
-                                    Nenhum passo cadastrado. Clique em{" "}
-                                    <strong>Adicionar Passo Manualmente</strong>{" "}
-                                    para incluir uma etapa de validação.
-                                </td>
-                            </tr>
-                        ) : (
-                            passos.map((passo, index) => {
-                                const estaEditando = idEmEdicao === passo.id;
+                    {passos.length === 0 ? (
+                        <tr>
+                            <td
+                                colSpan={isReadOnly ? 3 : 5}
+                                className={styles.estadoVazio}
+                            >
+                                Nenhum passo cadastrado.
+                                {!isReadOnly && (
+                                    <>
+                                        {" "}
+                                        Clique em{" "}
+                                        <strong>
+                                            Adicionar Passo Manualmente
+                                        </strong>{" "}
+                                        para incluir uma etapa de validação.
+                                    </>
+                                )}
+                            </td>
+                        </tr>
+                    ) : (
+                        passos.map((passo, index) => {
+                            const estaEditando =
+                                !isReadOnly && idEmEdicao === passo.id;
 
-                                return (
-                                    <tr
-                                        key={passo.id}
-                                        className={
-                                            estaEditando
-                                                ? styles.linhaEditando
-                                                : undefined
-                                        }
-                                        onKeyDown={(e) =>
-                                            estaEditando &&
-                                            handleKeyDownLinha(e, passo.id)
-                                        }
-                                    >
+                            return (
+                                <tr
+                                    key={passo.id}
+                                    className={
+                                        estaEditando
+                                            ? styles.linhaEditando
+                                            : undefined
+                                    }
+                                    onKeyDown={(e) =>
+                                        estaEditando &&
+                                        handleKeyDownLinha(e, passo.id)
+                                    }
+                                >
+                                    {!isReadOnly && (
                                         <td className={styles.celulaNumero}>
                                             {index + 1}.
                                         </td>
+                                    )}
 
-                                        <td>
-                                            {estaEditando ? (
-                                                <div
-                                                    className={
-                                                        styles.campoEdicaoStack
-                                                    }
-                                                >
+                                    <td>
+                                        {estaEditando ? (
+                                            <div
+                                                className={
+                                                    styles.campoEdicaoStack
+                                                }
+                                            >
                                                     <textarea
                                                         className={`${styles.textareaInline} ${erroAcao ? styles.textareaErro : ""}`}
                                                         placeholder="Descreva a ação ou instrução do passo..."
@@ -200,132 +230,137 @@ const ValidationTable = ({
                                                             }
                                                         }}
                                                     />
-                                                    {erroAcao && (
-                                                        <span
-                                                            className={
-                                                                styles.textoErro
-                                                            }
-                                                        >
+                                                {erroAcao && (
+                                                    <span
+                                                        className={
+                                                            styles.textoErro
+                                                        }
+                                                    >
                                                             Informe a ação do
                                                             passo.
                                                         </span>
-                                                    )}
-                                                    <label
-                                                        className={
-                                                            styles.checkboxFoco
+                                                )}
+                                                <label
+                                                    className={
+                                                        styles.checkboxFoco
+                                                    }
+                                                >
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={
+                                                            rascunho.focoDiff
                                                         }
-                                                    >
-                                                        <input
-                                                            type="checkbox"
-                                                            checked={
-                                                                rascunho.focoDiff
-                                                            }
-                                                            onChange={(e) =>
-                                                                setRascunho({
-                                                                    ...rascunho,
-                                                                    focoDiff:
-                                                                        e.target
-                                                                            .checked,
-                                                                })
-                                                            }
-                                                        />
-                                                        <span>
+                                                        onChange={(e) =>
+                                                            setRascunho({
+                                                                ...rascunho,
+                                                                focoDiff:
+                                                                e.target
+                                                                    .checked,
+                                                            })
+                                                        }
+                                                    />
+                                                    <span>
                                                             Destacar como FOCO
                                                             DO DIFF
                                                         </span>
-                                                    </label>
-                                                </div>
-                                            ) : (
-                                                <div
-                                                    className={
-                                                        styles.celulaAcaoConteudo
-                                                    }
-                                                >
-                                                    <p
-                                                        className={
-                                                            styles.textoAcao
-                                                        }
-                                                    >
-                                                        {passo.acao}
-                                                    </p>
-                                                    {passo.focoDiff && (
-                                                        <span
-                                                            className={
-                                                                styles.badgeFocoDiff
-                                                            }
-                                                        >
-                                                            FOCO DO DIFF
-                                                        </span>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </td>
-
-                                        <td>
-                                            {estaEditando ? (
-                                                <textarea
-                                                    className={`${styles.textareaInline} ${styles.textareaCodigo}`}
-                                                    placeholder="Ex: URL: /checkout&#10;order_id=9841"
-                                                    value={rascunho.dadoEntrada}
-                                                    onChange={(e) =>
-                                                        setRascunho({
-                                                            ...rascunho,
-                                                            dadoEntrada:
-                                                                e.target.value,
-                                                        })
-                                                    }
-                                                />
-                                            ) : passo.dadoEntrada ? (
-                                                <div
-                                                    className={
-                                                        styles.badgeDadoEntrada
-                                                    }
-                                                >
-                                                    {passo.dadoEntrada}
-                                                </div>
-                                            ) : (
-                                                <span
-                                                    className={
-                                                        styles.dadoVazio
-                                                    }
-                                                >
-                                                    —
-                                                </span>
-                                            )}
-                                        </td>
-
-                                        <td>
-                                            {estaEditando ? (
-                                                <textarea
-                                                    className={
-                                                        styles.textareaInline
-                                                    }
-                                                    placeholder="Descreva o resultado esperado..."
-                                                    value={
-                                                        rascunho.resultadoEsperado
-                                                    }
-                                                    onChange={(e) =>
-                                                        setRascunho({
-                                                            ...rascunho,
-                                                            resultadoEsperado:
-                                                                e.target.value,
-                                                        })
-                                                    }
-                                                />
-                                            ) : (
+                                                </label>
+                                            </div>
+                                        ) : (
+                                            <div
+                                                className={
+                                                    styles.celulaAcaoConteudo
+                                                }
+                                            >
                                                 <p
                                                     className={
-                                                        styles.textoResultado
+                                                        styles.textoAcao
                                                     }
                                                 >
-                                                    {passo.resultadoEsperado ||
-                                                        "—"}
+                                                    {passo.acao}
                                                 </p>
-                                            )}
-                                        </td>
+                                                {passo.focoDiff && (
+                                                    <span
+                                                        className={
+                                                            styles.badgeFocoDiff
+                                                        }
+                                                    >
+                                                            FOCO DO DIFF
+                                                        </span>
+                                                )}
+                                            </div>
+                                        )}
+                                    </td>
 
+                                    <td>
+                                        {estaEditando ? (
+                                            <textarea
+                                                className={`${styles.textareaInline} ${styles.textareaCodigo}`}
+                                                placeholder="Ex: URL: /checkout&#10;order_id=9841"
+                                                value={rascunho.dadoEntrada}
+                                                onChange={(e) =>
+                                                    setRascunho({
+                                                        ...rascunho,
+                                                        dadoEntrada:
+                                                        e.target.value,
+                                                    })
+                                                }
+                                            />
+                                        ) : passo.dadoEntrada ? (
+                                            <div
+                                                className={
+                                                    styles.badgeDadoEntrada
+                                                }
+                                            >
+                                                {passo.dadoEntrada}
+                                            </div>
+                                        ) : (
+                                            <span
+                                                className={
+                                                    styles.dadoVazio
+                                                }
+                                            >
+                                                    —
+                                                </span>
+                                        )}
+                                    </td>
+
+                                    <td>
+                                        {estaEditando ? (
+                                            <textarea
+                                                className={
+                                                    styles.textareaInline
+                                                }
+                                                placeholder="Descreva o resultado esperado..."
+                                                value={
+                                                    rascunho.resultadoEsperado
+                                                }
+                                                onChange={(e) =>
+                                                    setRascunho({
+                                                        ...rascunho,
+                                                        resultadoEsperado:
+                                                        e.target.value,
+                                                    })
+                                                }
+                                            />
+                                        ) : (
+                                            <p
+                                                className={
+                                                    styles.textoResultado
+                                                }
+                                            >
+                                                {passo.resultadoEsperado ||
+                                                    "—"}
+                                            </p>
+                                        )}
+                                    </td>
+
+                                    {!isReadOnly && (
                                         <td>
-                                            <div className={styles.acoesGrupo}>
+                                            <div
+                                                className={
+                                                    styles.acoesGrupo
+                                                }
+                                            >
                                                 {estaEditando ? (
                                                     <>
                                                         <button
@@ -339,7 +374,9 @@ const ValidationTable = ({
                                                             title="Salvar alterações"
                                                             aria-label="Salvar alterações"
                                                         >
-                                                            <Check size={16} />
+                                                            <Check
+                                                                size={16}
+                                                            />
                                                         </button>
                                                         <button
                                                             type="button"
@@ -352,7 +389,7 @@ const ValidationTable = ({
                                                             title="Cancelar edição"
                                                             aria-label="Cancelar edição"
                                                         >
-                                                            <X size={16} />
+                                                            <X size={16}/>
                                                         </button>
                                                     </>
                                                 ) : (
@@ -368,7 +405,9 @@ const ValidationTable = ({
                                                             title="Editar passo"
                                                             aria-label="Editar passo"
                                                         >
-                                                            <Pencil size={15} />
+                                                            <Pencil
+                                                                size={15}
+                                                            />
                                                         </button>
                                                         <button
                                                             type="button"
@@ -381,60 +420,64 @@ const ValidationTable = ({
                                                             title="Excluir passo"
                                                             aria-label="Excluir passo"
                                                         >
-                                                            <Trash2 size={15} />
+                                                            <Trash2
+                                                                size={15}
+                                                            />
                                                         </button>
                                                     </>
                                                 )}
                                             </div>
                                         </td>
-                                    </tr>
-                                );
-                            })
-                        )}
+                                    )}
+                                </tr>
+                            );
+                        })
+                    )}
                     </tbody>
                 </table>
             </div>
 
-            <div className={styles.rodapeTabela}>
-                <button
-                    type="button"
-                    className={styles.btnAdicionarPasso}
-                    onClick={adicionarPassoManual}
-                >
-                    <PlusCircle size={15} />
-                    <span>Adicionar Passo Manualmente</span>
-                </button>
+            {!isReadOnly && (
+                <div className={styles.rodapeTabela}>
+                    <button
+                        type="button"
+                        className={styles.btnAdicionarPasso}
+                        onClick={adicionarPassoManual}
+                    >
+                        <PlusCircle size={15}/>
+                        <span>Adicionar Passo Manualmente</span>
+                    </button>
 
-                <div className={styles.botoesAcao}>
-                    <div className={styles.botaoWrapper}>
-                        <Botao
-                            type="button"
-                            texto="Assinar Roteiro"
-                            variante="assinar"
-                            tamanho="compacto"
-                            onPress={onAssinarRoteiro}
-                        />
-                    </div>
+                    <div className={styles.botoesAcao}>
+                        <div className={styles.botaoWrapper}>
+                            <Botao
+                                type="button"
+                                texto="Assinar Roteiro"
+                                variante="assinar"
+                                tamanho="compacto"
+                                onPress={onAssinarRoteiro}
+                            />
+                        </div>
 
-                    <div className={styles.botaoWrapper}>
-                        <Botao
-                            type="button"
-                            texto={
-                                carregandoIA
-                                    ? "Executando..."
-                                    : "Executar Teste com IA"
-                            }
-                            variante="laranja"
-                            tamanho="compacto"
-                            disabled={carregandoIA}
-                            onPress={onExecutarTesteIA}
-                        />
+                        <div className={styles.botaoWrapper}>
+                            <Botao
+                                type="button"
+                                texto={
+                                    carregandoIA
+                                        ? "Executando..."
+                                        : "Executar Teste com IA"
+                                }
+                                variante="laranja"
+                                tamanho="compacto"
+                                disabled={carregandoIA}
+                                onPress={onExecutarTesteIA}
+                            />
+                        </div>
                     </div>
                 </div>
-            </div>
+            )}
         </section>
     );
 };
 
 export default ValidationTable;
-
