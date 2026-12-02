@@ -68,6 +68,8 @@ export interface FiltrosProjeto {
   empresaId?: number;
   status?: boolean;
   ativo?: boolean;
+  pagina?: number;
+  tamanhoPagina?: number;
 }
 
 /**
@@ -81,6 +83,8 @@ export interface FiltrosProjetoFormulario {
   empresaId?: number | string;
   status?: string | boolean;
   ativo?: string | boolean;
+  pagina?: number | string;
+  tamanhoPagina?: number | string;
 }
 
 /**
@@ -88,4 +92,8 @@ export interface FiltrosProjetoFormulario {
  */
 export interface RespostaListaProjetos {
   itens: Projeto[];
+  pagina?: number;
+  tamanhoPagina?: number;
+  totalItens?: number;
+  totalPaginas?: number;
 }

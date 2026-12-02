@@ -67,7 +67,16 @@ export default function Lista({
   totalPaginas = 1,
   onMudarPagina,
 }: ListaProps) {
-  const { projetos = [], carregandoProjetos = false } = useProjeto();
+  const {
+    projetos = [],
+    carregandoProjetos = false,
+    pagina: paginaProjetos,
+    totalPaginas: totalPaginasProjetos,
+    mudarPagina: mudarPaginaProjetos,
+  } = useProjeto({
+    carregarAutomaticamente: page === "projetos",
+  });
+
   const { empresas = [], carregando: carregandoEmpresas = false } = useEmpresa({
     carregarAutomaticamente: page === "empresas",
   });
@@ -88,6 +97,21 @@ export default function Lista({
     : carregandoHistoricoInterno;
 
   if (!page) return null;
+
+  const isPaginaProjetos = page === "projetos";
+  const paginaAtualExibida = isPaginaProjetos ? paginaProjetos : pagina;
+  const totalPaginasExibido = isPaginaProjetos
+    ? totalPaginasProjetos
+    : totalPaginas;
+  const carregandoAtual = isPaginaProjetos ? carregandoProjetos : carregando;
+  const handleMudarPagina = isPaginaProjetos
+    ? mudarPaginaProjetos
+    : onMudarPagina;
+
+  const exibirPaginacao =
+    (page === "usuarioPermissoes" || page === "projetos") &&
+    Boolean(handleMudarPagina) &&
+    totalPaginasExibido > 1;
 
   return (
     <section className={styles.section}>
@@ -259,30 +283,33 @@ export default function Lista({
         </table>
       </div>
 
-      {page === "usuarioPermissoes" && onMudarPagina && totalPaginas > 1 && (
+      {exibirPaginacao && handleMudarPagina && (
         <div className={styles.paginacao}>
           <div className={styles.paginacaoBotoes}>
-            {gerarPaginas(pagina, totalPaginas).map((item, index) =>
-              item === "..." ? (
-                <span
-                  key={`reticencias-${index}`}
-                  className={styles.paginacaoReticencias}
-                >
-                  ...
-                </span>
-              ) : (
-                <button
-                  key={item}
-                  type="button"
-                  disabled={carregando}
-                  onClick={() => onMudarPagina(item)}
-                  className={`${styles.botaoNumeroPagina} ${
-                    pagina === item ? styles.botaoNumeroPaginaAtivo : ""
-                  }`}
-                >
-                  {item}
-                </button>
-              ),
+            {gerarPaginas(paginaAtualExibida, totalPaginasExibido).map(
+              (item, index) =>
+                item === "..." ? (
+                  <span
+                    key={`reticencias-${index}`}
+                    className={styles.paginacaoReticencias}
+                  >
+                    ...
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    type="button"
+                    disabled={carregandoAtual}
+                    onClick={() => handleMudarPagina(item)}
+                    className={`${styles.botaoNumeroPagina} ${
+                      paginaAtualExibida === item
+                        ? styles.botaoNumeroPaginaAtivo
+                        : ""
+                    }`}
+                  >
+                    {item}
+                  </button>
+                ),
             )}
           </div>
         </div>

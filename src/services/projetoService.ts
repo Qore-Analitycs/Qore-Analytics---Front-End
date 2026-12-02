@@ -84,6 +84,9 @@ export function converterFiltrosProjetoParaApi(
   const statusBool = parseBooleano(filtros.status);
   const ativoBool = parseBooleano(filtros.ativo) ?? statusBool;
 
+  const pagina = parseInteiroPositivo(filtros.pagina);
+  const tamanhoPagina = parseInteiroPositivo(filtros.tamanhoPagina);
+
   return {
     ...(nome ? { nome } : {}),
     ...(busca ? { busca } : {}),
@@ -93,6 +96,8 @@ export function converterFiltrosProjetoParaApi(
       : {}),
     ...(statusBool !== undefined ? { status: statusBool } : {}),
     ...(ativoBool !== undefined ? { ativo: ativoBool } : {}),
+    ...(pagina !== undefined ? { pagina } : {}),
+    ...(tamanhoPagina !== undefined ? { tamanhoPagina } : {}),
   };
 }
 
@@ -137,11 +142,29 @@ export function montarQueryProjetos(
     query.ativo = ativo;
   }
 
+  const pagina = parseInteiroPositivo(filtros.pagina);
+  if (pagina !== undefined) {
+    query.pagina = pagina;
+  }
+
+  const tamanhoPagina = parseInteiroPositivo(filtros.tamanhoPagina);
+  if (tamanhoPagina !== undefined) {
+    query.tamanhoPagina = tamanhoPagina;
+  }
+
   return query;
 }
 
+export interface ResultadoPaginadoProjetos {
+  itens: Projeto[];
+  pagina: number;
+  tamanhoPagina: number;
+  totalItens: number;
+  totalPaginas: number;
+}
+
 export const ProjetoService = {
-  async listar(filtros?: FiltrosProjeto): Promise<Projeto[]> {
+  async listar(filtros?: FiltrosProjeto): Promise<ResultadoPaginadoProjetos> {
     const query = montarQueryProjetos(filtros);
     const config =
       Object.keys(query).length > 0 ? { params: query } : undefined;
@@ -151,11 +174,33 @@ export const ProjetoService = {
       config
     );
 
+    const paginaAtual = filtros?.pagina ?? 1;
+    const tamanhoAtual = filtros?.tamanhoPagina ?? 10;
+
     if (Array.isArray(resposta.data)) {
-      return resposta.data;
+      return {
+        itens: resposta.data,
+        pagina: paginaAtual,
+        tamanhoPagina: tamanhoAtual,
+        totalItens: resposta.data.length,
+        totalPaginas: 1,
+      };
     }
 
-    return Array.isArray(resposta.data?.itens) ? resposta.data.itens : [];
+    const dados = resposta.data;
+    const itens = Array.isArray(dados?.itens) ? dados.itens : [];
+    const totalItens = dados?.totalItens ?? itens.length;
+    const tamanhoPagina = dados?.tamanhoPagina ?? tamanhoAtual;
+    const totalPaginas =
+      dados?.totalPaginas ?? Math.max(1, Math.ceil(totalItens / tamanhoPagina));
+
+    return {
+      itens,
+      pagina: dados?.pagina ?? paginaAtual,
+      tamanhoPagina,
+      totalItens,
+      totalPaginas,
+    };
   },
 
   async cadastrar(dados: CriarProjeto): Promise<Projeto> {
