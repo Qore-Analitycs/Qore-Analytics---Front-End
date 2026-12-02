@@ -1,8 +1,9 @@
 import axios from "axios";
 import { api } from "./api";
 import type {
+  AssinarExecucaoRequest,
+  AssinarExecucaoResponse,
   AssinaturaPerfilDto,
-  AvaliacaoDodDto,
   AvaliarDodRequest,
   ExecucaoIniciadaDto,
   ExecutarPassosMcpRequest,
@@ -22,7 +23,12 @@ export const extrairMensagemErroPlaywright = (
   if (axios.isAxiosError(error)) {
     const status = error.response?.status;
     const data = error.response?.data as
-      | { mensagem?: string; message?: string; title?: string }
+      | {
+          mensagem?: string;
+          message?: string;
+          title?: string;
+          errors?: Record<string, string[]>;
+        }
       | string
       | undefined;
 
@@ -33,6 +39,12 @@ export const extrairMensagemErroPlaywright = (
     if (data && typeof data === "object") {
       if (data.mensagem) return data.mensagem;
       if (data.message) return data.message;
+      if (data.errors) {
+        const primeiraMensagem = Object.values(data.errors)
+          .flat()
+          .find((item) => typeof item === "string" && item.trim().length > 0);
+        if (primeiraMensagem) return primeiraMensagem;
+      }
       if (data.title) return data.title;
     }
 
@@ -41,6 +53,12 @@ export const extrairMensagemErroPlaywright = (
     }
     if (status === 403) {
       return "Apenas usuários com perfil QA ou ADMIN podem assinar e homologar este documento.";
+    }
+    if (status === 404) {
+      return "Execução não encontrada para assinatura.";
+    }
+    if (status && status >= 500) {
+      return "Erro interno ao registrar a assinatura. Tente novamente em instantes.";
     }
   }
 
@@ -104,9 +122,13 @@ export const PlaywrightService = {
 
   async assinarExecucao(
     execucaoId: number,
-    payload: AvaliarDodRequest
-  ): Promise<AvaliacaoDodDto> {
-    const { data } = await api.post<AvaliacaoDodDto>(
+    payload: AvaliarDodRequest | AssinarExecucaoRequest
+  ): Promise<AssinarExecucaoResponse> {
+    if (!Number.isInteger(execucaoId) || execucaoId <= 0) {
+      throw new Error("ID da execução inválido para assinatura.");
+    }
+
+    const { data } = await api.post<AssinarExecucaoResponse>(
       `Playwright/execucoes/${execucaoId}/assinar`,
       payload
     );

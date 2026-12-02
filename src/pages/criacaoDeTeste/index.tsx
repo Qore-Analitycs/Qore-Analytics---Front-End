@@ -14,11 +14,10 @@ import {
 } from "@/components/documentoGerado/types";
 import TestResult from "@/components/testResult/testResult";
 import PlaywrightLiveMonitor from "@/components/PlaywrightLiveMonitor/PlaywrightLiveMonitor";
-import ModalAssinarDocumento from "@/components/ModalAssinarDocumento/ModalAssinarDocumento";
 import { usePrompt } from "@/hooks/useGeracaoPrompt";
 import { usePlaywrightExecucao } from "@/hooks/usePlaywrightExecucao";
 import type { GerarPlanoTesteDto } from "@/@types/geracaoPrompt";
-import { toastErro, toastInfo } from "@/utils/toast";
+import { toastErro } from "@/utils/toast";
 import styles from "./criacaoTeste.module.css";
 
 interface DocumentoGeradoMapeado {
@@ -90,7 +89,6 @@ export default function CriacaoTestePage() {
     });
 
     const [versaoDocumento, setVersaoDocumento] = useState(0);
-    const [modalAssinarAberto, setModalAssinarAberto] = useState(false);
 
     const {
         planoAtual,
@@ -111,7 +109,6 @@ export default function CriacaoTestePage() {
         avaliacaoDod,
         resultadoTeste,
         iniciarExecucao,
-        exportarRelatorio,
         registrarAssinatura,
         resetarExecucao,
     } = usePlaywrightExecucao();
@@ -176,16 +173,6 @@ export default function CriacaoTestePage() {
         setVersaoDocumento((prev) => prev + 1);
     };
 
-    const handleAssinarRoteiro = () => {
-        if (!execucaoId) {
-            toastInfo(
-                "Execute o teste com IA primeiro para gerar a execução e liberar a assinatura DoD."
-            );
-            return;
-        }
-        setModalAssinarAberto(true);
-    };
-
     const handleExecutarTesteIA = async (
         passos: PassoValidacao[],
         dadosRoteiro?: DadosRoteiro
@@ -223,10 +210,6 @@ export default function CriacaoTestePage() {
             ),
             passos,
         });
-    };
-
-    const handleExportarRelatorio = () => {
-        void exportarRelatorio();
     };
 
     return (
@@ -278,7 +261,6 @@ export default function CriacaoTestePage() {
                             criteriosIniciais={documentoGerado.criteriosAceitacao}
                             passosIniciais={documentoGerado.passos}
                             carregandoIA={executando}
-                            onAssinarRoteiro={handleAssinarRoteiro}
                             onExecutarTesteIA={handleExecutarTesteIA}
                         />
                     </section>
@@ -287,11 +269,10 @@ export default function CriacaoTestePage() {
                 {/* Banner de Confirmação de Assinatura DoD */}
                 {avaliacaoDod && (
                     <section
-                        className={`${styles.bannerAssinatura} ${
-                            avaliacaoDod.decisao === "REPROVADO_POR_QA"
+                        className={`${styles.bannerAssinatura} ${/reprov/i.test(avaliacaoDod.decisao)
                                 ? styles.bannerReprovado
                                 : styles.bannerAprovado
-                        }`}
+                            }`}
                         aria-label="Status de homologação digital DoD"
                     >
                         <div className={styles.bannerAssinaturaEsquerda}>
@@ -338,19 +319,13 @@ export default function CriacaoTestePage() {
                     >
                         <TestResult
                             resultado={resultadoTeste}
-                            onExportarRelatorio={handleExportarRelatorio}
+                            execucaoId={execucaoId}
+                            tituloDocumento={relatorio?.titulo || documentoGerado?.titulo}
+                            onAssinado={registrarAssinatura}
                         />
                     </section>
                 )}
             </AppLayout>
-
-            <ModalAssinarDocumento
-                aberto={modalAssinarAberto}
-                execucaoId={execucaoId}
-                tituloDocumento={relatorio?.titulo || documentoGerado?.titulo}
-                onFechar={() => setModalAssinarAberto(false)}
-                onAssinado={registrarAssinatura}
-            />
         </>
     );
 }

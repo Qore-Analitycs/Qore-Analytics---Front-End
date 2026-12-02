@@ -72,7 +72,6 @@ type DocumentoGeradoProps = {
     carregandoIA?: boolean;
     readOnly?: boolean;
     mode?: "edit" | "view";
-    onAssinarRoteiro?: (passos: PassoValidacao[], dadosRoteiro?: DadosRoteiro) => void;
     onExecutarTesteIA?: (passos: PassoValidacao[], dadosRoteiro?: DadosRoteiro) => void;
 };
 
@@ -88,7 +87,6 @@ const DocumentoGerado = ({
     carregandoIA = false,
     readOnly = false,
     mode = "edit",
-    onAssinarRoteiro,
     onExecutarTesteIA,
 }: DocumentoGeradoProps) => {
     const isReadOnly = readOnly || mode === "view";
@@ -159,7 +157,6 @@ const DocumentoGerado = ({
                 carregandoIA={carregandoIA}
                 readOnly={isReadOnly}
                 mode={mode}
-                onAssinarRoteiro={() => onAssinarRoteiro?.(passos, montarDadosRoteiro())}
                 onExecutarTesteIA={() => onExecutarTesteIA?.(passos, montarDadosRoteiro())}
             />
         </article>
