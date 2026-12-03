@@ -294,22 +294,20 @@ function ModalAssinarDocumentoConteudo({
             <div className={styles.decisaoGrid}>
               <button
                 type="button"
-                className={`${styles.btnDecisao} ${
-                  decisaoParecer === "APROVADO_POR_QA"
-                    ? styles.btnDecisaoAprovado
-                    : ""
-                }`}
+                className={`${styles.btnDecisao} ${decisaoParecer === "APROVADO_POR_QA"
+                  ? styles.btnDecisaoAprovado
+                  : ""
+                  }`}
                 onClick={() => setDecisaoParecer("APROVADO_POR_QA")}
               >
                 Aprovar (APROVADO_POR_QA)
               </button>
               <button
                 type="button"
-                className={`${styles.btnDecisao} ${
-                  decisaoParecer === "REPROVADO_POR_QA"
-                    ? styles.btnDecisaoReprovado
-                    : ""
-                }`}
+                className={`${styles.btnDecisao} ${decisaoParecer === "REPROVADO_POR_QA"
+                  ? styles.btnDecisaoReprovado
+                  : ""
+                  }`}
                 onClick={() => setDecisaoParecer("REPROVADO_POR_QA")}
               >
                 Reprovar (REPROVADO_POR_QA)
@@ -325,9 +323,8 @@ function ModalAssinarDocumentoConteudo({
                 {perfilAssinatura?.possuiAssinaturaSalva && (
                   <button
                     type="button"
-                    className={`${styles.btnAba} ${
-                      modoAssinatura === "salva" ? styles.btnAbaAtiva : ""
-                    }`}
+                    className={`${styles.btnAba} ${modoAssinatura === "salva" ? styles.btnAbaAtiva : ""
+                      }`}
                     onClick={() => setModoAssinatura("salva")}
                   >
                     Usar salva
@@ -335,9 +332,8 @@ function ModalAssinarDocumentoConteudo({
                 )}
                 <button
                   type="button"
-                  className={`${styles.btnAba} ${
-                    modoAssinatura === "desenhar" ? styles.btnAbaAtiva : ""
-                  }`}
+                  className={`${styles.btnAba} ${modoAssinatura === "desenhar" ? styles.btnAbaAtiva : ""
+                    }`}
                   onClick={() => setModoAssinatura("desenhar")}
                 >
                   <PenTool size={13} aria-hidden="true" />

@@ -1,5 +1,7 @@
 export type TpDecisaoDod = "APROVADO_POR_QA" | "REPROVADO_POR_QA";
 
+export type DecisaoParecerCodigo = 1 | 2;
+
 export interface PassoTestePayload {
   id: number;
   titulo: string;
@@ -57,8 +59,16 @@ export interface SalvarAssinaturaPadraoRequest {
   assinaturaBase64?: string | null;
 }
 
+export interface AssinarExecucaoRequest {
+  decisaoParecer: number;
+  justificativaTecnica: string;
+  assinaturaBase64: string;
+  salvarAssinatura: boolean;
+  termoAceito: boolean;
+}
+
 export interface AvaliarDodRequest {
-  decisaoParecer: TpDecisaoDod;
+  decisaoParecer: number | TpDecisaoDod;
   justificativaTecnica?: string;
   assinaturaBase64?: string | null;
   salvarAssinatura: boolean;
@@ -76,6 +86,8 @@ export interface AvaliacaoDodDto {
   assinadoEmFormatado: string;
   avaliadoPor?: AutorExecucaoDto | null;
 }
+
+export type AssinarExecucaoResponse = AvaliacaoDodDto;
 
 export interface ExecutarPassosMcpRequest {
   planoTesteId?: number | null;
