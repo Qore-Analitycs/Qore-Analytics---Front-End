@@ -10,12 +10,14 @@ import FiltroPesquisa, {
 } from "@/components/filtroPesquisa/filtroPesquisa";
 import type { OpcaoSelect } from "@/components/select/select";
 import Lista from "@/components/lista/lista";
+import { useSessaoUsuario } from "@/contexts/SessaoContext";
 import { useHistorico } from "@/hooks/useHistorico";
 import {
   converterFiltrosHistoricoParaApi,
   extrairFiltrosLocaisHistorico,
 } from "@/services/historicoService";
 import { UsuarioService } from "@/services/usuarioService";
+import { usuarioPodeCriarExecucao } from "@/services/permissoes";
 import styles from "./historicoTeste.module.css";
 
 const OPCOES_STATUS_HISTORICO: OpcaoSelect[] = [
@@ -34,6 +36,8 @@ const OPCOES_PERIODO_HISTORICO: OpcaoSelect[] = [
 
 export default function HistoricoTeste() {
   const router = useRouter();
+  const { perfil } = useSessaoUsuario();
+  const podeCriarExecucao = usuarioPodeCriarExecucao(perfil);
   const {
     historico,
     carregando,
@@ -114,15 +118,17 @@ export default function HistoricoTeste() {
           <div className={styles.superiorTexto}>
             <h1 className={styles.titulo}>Histórico de Testes</h1>
           </div>
-          <div className={styles.botoes}>
-            <div className={styles.containerBotao}>
-              <Botao
-                texto="Nova Execução"
-                tamanho="compacto"
-                onPress={() => void router.push("/criacaoDeTeste")}
-              />
-            </div>
-          </div>
+              {podeCriarExecucao && (
+                <div className={styles.botoes}>
+                  <div className={styles.containerBotao}>
+                    <Botao
+                      texto="Nova Execução"
+                      tamanho="compacto"
+                      onPress={() => void router.push("/criacaoDeTeste")}
+                    />
+                  </div>
+                </div>
+          )}
         </header>
 
         <CardsTestes itens={historico} carregando={carregando} />

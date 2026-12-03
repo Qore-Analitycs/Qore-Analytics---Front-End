@@ -4,8 +4,11 @@ import { useRouter } from "next/router";
 import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import styles from "./sideBar.module.css";
 import ModalPerfil from "../ModalPerfil/ModalPerfil";
-import { UsuarioService } from "@/services/usuarioService";
-import { toast } from "react-toastify";
+import { useSessaoUsuario } from "@/contexts/SessaoContext";
+import {
+  normalizarCargo,
+  obterItensMenuPermitidos,
+} from "@/services/permissoes";
 
 export type SideBarProps = {
   expandida?: boolean;
@@ -17,101 +20,12 @@ export type SideBarProps = {
   onFechar?: () => void;
 };
 
-type PerfilUsuario = "ADMIN" | "QA" | "DEV";
-
-const ITENS_NAVEGACAO = [
-  {
-    id: "painel",
-    label: "Painel",
-    href: "/dashboard",
-    icone: "fa-solid fa-chart-line",
-  },
-  {
-    id: "criacaoDeTeste",
-    label: "Criação de Teste",
-    href: "/criacaoDeTeste",
-    icone: "fa-solid fa-clipboard",
-  },
-  {
-    id: "historico",
-    label: "Histórico",
-    href: "/historico",
-    icone: "fa-solid fa-list",
-  },
-  {
-    id: "usuarioPermissoes",
-    label: "Usuário / Permissões",
-    href: "/usuarioPermissoes",
-    icone: "fa-solid fa-users",
-  },
-  {
-    id: "projetos",
-    label: "Projetos",
-    href: "/projetos",
-    icone: "fa-solid fa-diagram-project",
-  },
-  {
-    id: "empresas",
-    label: "Empresas",
-    href: "/empresas",
-    icone: "fa-solid fa-building",
-  },
-];
-
-const PERMISSOES_CARGO: Record<
-  PerfilUsuario,
-  {
-    itensMenu: string[] | "ALL";
-    rotasPermitidas: string[] | "ALL";
-    rotaPadrao: string;
-  }
-> = {
-  ADMIN: {
-    itensMenu: "ALL",
-    rotasPermitidas: "ALL",
-    rotaPadrao: "/dashboard",
-  },
-  QA: {
-    itensMenu: ["painel", "criacaoDeTeste", "historico", "projetos"],
-    rotasPermitidas: [
-      "/dashboard",
-      "/criacaoDeTeste",
-      "/historico",
-      "/projetos",
-      "/DetalhesTeste",
-      "/login",
-    ],
-    rotaPadrao: "/dashboard",
-  },
-  DEV: {
-    itensMenu: ["historico"],
-    rotasPermitidas: ["/historico", "/DetalhesTeste", "/login"],
-    rotaPadrao: "/historico",
-  },
-};
-
-const obterPerfilUsuario = (cargo: string): PerfilUsuario | null => {
-  const normalizado = cargo.trim().toUpperCase();
-  if (normalizado === "ADMIN" || normalizado === "ADMINISTRADOR") return "ADMIN";
-  if (normalizado === "QA") return "QA";
-  if (normalizado === "DEV" || normalizado === "DESENVOLVEDOR") return "DEV";
-  return null;
-};
-
 const obterIniciais = (nome: string) => {
   const nomeLimpo = nome.trim();
   if (!nomeLimpo) return "QA";
   const partes = nomeLimpo.split(/\s+/);
   if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
   return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
-};
-
-const formatarCargo = (cargo: unknown): string => {
-  if (!cargo) return "";
-  if (typeof cargo === "object" && "nome" in cargo) {
-    return String((cargo as { nome?: string }).nome || "");
-  }
-  return String(cargo);
 };
 
 export default function SideBar({
@@ -124,14 +38,11 @@ export default function SideBar({
   onFechar,
 }: SideBarProps) {
   const router = useRouter();
+  const { usuario, perfil, carregando, atualizarSessao } = useSessaoUsuario();
   const [expandidaInterna, setExpandidaInterna] = useState(false);
   const [fixada, setFixada] = useState(false);
   const [menuMobileAbertoInterno, setMenuMobileAbertoInterno] = useState(false);
-  const [nome, setNome] = useState<string>(nomeUsuario);
-  const [cargo, setCargo] = useState<string>(cargoUsuario);
-  const [pathFoto, setPathFoto] = useState<string | null>(avatarUrl || null);
   const [modalAberto, setModalAberto] = useState(false);
-  const [carregando, setCarregando] = useState(false);
 
   const estaExpandida = expandida !== undefined ? expandida : expandidaInterna;
   const menuMobileAberto =
@@ -152,8 +63,7 @@ export default function SideBar({
     }
   };
 
-  const perfil = obterPerfilUsuario(cargo);
-  const regraPerfil = perfil ? PERMISSOES_CARGO[perfil] : null;
+  const perfilEfetivo = perfil ?? normalizarCargo(cargoUsuario);
 
   const definirExpandida = (novoValor: boolean) => {
     if (expandida === undefined) {
@@ -180,63 +90,6 @@ export default function SideBar({
     definirExpandida(proximoEstado);
   };
 
-  const atualizarPerfil = async () => {
-    try {
-      const dados = await UsuarioService.getMe();
-      setNome(dados.nome || dados.Nome || "");
-      setCargo(formatarCargo(dados.cargo || dados.Cargo));
-      setPathFoto(dados.pathFoto || dados.PathFoto || null);
-    } catch (error) {
-      console.error(error);
-      toast.error("Erro ao carregar os dados do perfil.");
-    } finally {
-      setCarregando(false);
-    }
-  };
-
-  useEffect(() => {
-    let ativo = true;
-
-    async function carregarPerfil() {
-      try {
-        const dados = await UsuarioService.getMe();
-        if (!ativo) return;
-
-        setNome(dados.nome || dados.Nome || "");
-        setCargo(formatarCargo(dados.cargo || dados.Cargo));
-        setPathFoto(dados.pathFoto || dados.PathFoto || null);
-      } catch (error) {
-        console.error(error);
-        if (ativo) {
-          toast.error("Erro ao carregar os dados do perfil.");
-        }
-      } finally {
-        if (ativo) {
-          setCarregando(false);
-        }
-      }
-    }
-
-    void carregarPerfil();
-
-    return () => {
-      ativo = false;
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!regraPerfil || !router.isReady) return;
-    if (regraPerfil.rotasPermitidas === "ALL") return;
-
-    const rotaPermitida = regraPerfil.rotasPermitidas.some((rota) =>
-      router.pathname.startsWith(rota)
-    );
-
-    if (!rotaPermitida) {
-      router.replace(regraPerfil.rotaPadrao);
-    }
-  }, [regraPerfil, router]);
-
   useEffect(() => {
     const handleRouteChange = () => {
       if (aberto === undefined) {
@@ -251,18 +104,15 @@ export default function SideBar({
     };
   }, [aberto, onFechar, router.events]);
 
-  const itensPermitidos =
-    carregando && !cargo
-      ? []
-      : !regraPerfil || regraPerfil.itensMenu === "ALL"
-      ? ITENS_NAVEGACAO
-      : ITENS_NAVEGACAO.filter((item) =>
-          regraPerfil.itensMenu.includes(item.id)
-        );
+  const itensPermitidos = carregando
+    ? []
+    : obterItensMenuPermitidos(perfilEfetivo);
 
+  const nome = usuario?.nome || nomeUsuario;
+  const cargo = usuario?.cargoTexto || cargoUsuario;
   const nomeExibicao = nome || (carregando ? "Carregando..." : "Usuário");
   const cargoExibicao = cargo || (carregando ? "" : "Cargo não informado");
-  const fotoExibicao = pathFoto || avatarUrl;
+  const fotoExibicao = usuario?.pathFoto || avatarUrl;
 
   return (
     <>
@@ -298,9 +148,8 @@ export default function SideBar({
       )}
 
       <aside
-        className={`${styles.sideBar} ${estaExpandida ? styles.expandida : ""} ${
-          menuMobileAberto ? styles.mobileAberta : ""
-        }`}
+        className={`${styles.sideBar} ${estaExpandida ? styles.expandida : ""} ${menuMobileAberto ? styles.mobileAberta : ""
+          }`}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         aria-label="Barra lateral de navegação"
@@ -354,9 +203,8 @@ export default function SideBar({
                     }
                     fecharMenuMobile();
                   }}
-                  className={`${styles.link} ${
-                    ehAtivo ? styles.linkAtivo : ""
-                  }`}
+                  className={`${styles.link} ${ehAtivo ? styles.linkAtivo : ""
+                    }`}
                   title={!estaExpandida ? item.label : undefined}
                 >
                   <span className={styles.iconeWrapper} aria-hidden="true">
@@ -407,7 +255,7 @@ export default function SideBar({
         aberto={modalAberto}
         onFechar={() => {
           setModalAberto(false);
-          void atualizarPerfil();
+          void atualizarSessao();
         }}
       />
     </>
