@@ -1,14 +1,37 @@
 import React from "react";
 import Head from "next/head";
 import AppLayout from "@/components/layout/AppLayout";
-import CardsTestes from "@/components/card/card2";
 import HistoricoExecucoes from "@/components/HistoricoExecucoes/HistoricoExecucoes";
 import ExecucoesRecentes from "@/components/ExecucoesRecentes/ExecucoesRecentes";
-import DistribuicaoTipo from "@/components/DistribuicaoTipo/DistribuicaoTipo";
 import AmbientesMonitorados from "@/components/AmbientesMonitorados/AmbientesMonitorados";
+import { useDashboardProjetos } from "@/hooks/useDashboardProjetos";
 import styles from "./dashboard.module.css";
 
 export default function DashboardPage() {
+    const {
+        usuarioAtual,
+        projetosVinculados,
+        ambientes,
+        projetoSelecionadoId,
+        selecionarProjeto,
+        carregando: carregandoAmbientes,
+        erro: erroAmbientes,
+        recarregar: recarregarAmbientes,
+    } = useDashboardProjetos();
+
+    const projetoSelecionado =
+        projetosVinculados.find(
+            (projeto) => projeto.id === projetoSelecionadoId
+        ) ?? null;
+
+    const usuarioAtualId =
+        (
+            usuarioAtual?.id ??
+            usuarioAtual?.Id ??
+            usuarioAtual?.usuarioId ??
+            usuarioAtual?.UsuarioId
+        )?.trim() || undefined;
+
     return (
         <>
             <Head>
@@ -23,21 +46,38 @@ export default function DashboardPage() {
                     </h1>
                 </header>
 
-                {/* 2. Grid Principal de Monitoramento (Coluna Esquerda 2/3 + Coluna Direita 1/3) */}
+                {/* 2. Grid Principal de Monitoramento (Linha 1: 2fr + 1fr | Linha 2: 100%) */}
                 <section
                     className={styles.gridMonitoramento}
                     aria-label="Monitoramento em Tempo Real"
                 >
-                    {/* Coluna Esquerda: Histórico e Execuções Recentes */}
-                    <div className={styles.colunaHistorico}>
-                        <HistoricoExecucoes />
-                        <ExecucoesRecentes />
+                    <div className={styles.celulaHistorico}>
+                        <HistoricoExecucoes
+                            projetoId={projetoSelecionadoId}
+                            projetoNome={projetoSelecionado?.nome}
+                            empresaId={projetoSelecionado?.empresaId}
+                            aguardandoProjeto={carregandoAmbientes}
+                        />
                     </div>
 
-                    {/* Coluna Direita: Distribuição por Tipo e Ambientes Monitorados */}
-                    <div className={styles.colunaDireita}>
-                        <DistribuicaoTipo />
-                        <AmbientesMonitorados />
+                    <div className={styles.celulaAmbientes}>
+                        <AmbientesMonitorados
+                            ambientes={ambientes}
+                            projetoSelecionadoId={projetoSelecionadoId}
+                            onSelecionarProjeto={selecionarProjeto}
+                            carregando={carregandoAmbientes}
+                            erro={erroAmbientes}
+                            onTentarNovamente={recarregarAmbientes}
+                        />
+                    </div>
+
+                    <div className={styles.celulaExecucoesRecentes}>
+                        <ExecucoesRecentes
+                            projetoId={projetoSelecionadoId}
+                            projetoNome={projetoSelecionado?.nome}
+                            usuarioId={usuarioAtualId}
+                            aguardandoProjeto={carregandoAmbientes}
+                        />
                     </div>
                 </section>
             </AppLayout>

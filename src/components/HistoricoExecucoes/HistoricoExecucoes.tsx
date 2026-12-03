@@ -1,14 +1,15 @@
-import React from "react";
+import React, { useState } from "react";
+import { AlertCircle, BarChart3, Loader2, RefreshCw } from "lucide-react";
 import {
     Area,
     AreaChart,
     CartesianGrid,
-    ReferenceLine,
     ResponsiveContainer,
     Tooltip,
     XAxis,
     YAxis,
 } from "recharts";
+import type { PeriodoHistoricoDias } from "@/@types/dashboard";
 import {
     Card,
     CardContent,
@@ -16,46 +17,35 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
+import {
+    useHistoricoExecucoesDashboard,
+    type PontoHistoricoExecucao,
+} from "@/hooks/useHistoricoExecucoesDashboard";
 import styles from "./HistoricoExecucoes.module.css";
 
-export type PontoHistoricoExecucao = {
-    horario: string;
-    sucesso: number;
-    falhas: number;
-    latenciaMs: number;
-    destaquePico?: boolean;
-};
+export type { PontoHistoricoExecucao };
 
 export type HistoricoExecucoesProps = {
-    dados?: PontoHistoricoExecucao[];
-    totalSucesso?: string;
-    totalFalhas?: string;
-    capacidadeMaxima?: string;
-    taxaDescarte?: string;
-    nivelReferenciaLatencia?: number;
+    projetoId?: number | null;
+    projetoNome?: string | null;
+    empresaId?: number | null;
+    aguardandoProjeto?: boolean;
+    diasInicial?: PeriodoHistoricoDias;
 };
 
-const DADOS_PADRAO: PontoHistoricoExecucao[] = [
-    { horario: "00:00", sucesso: 920, falhas: 18, latenciaMs: 112 },
-    { horario: "04:00", sucesso: 680, falhas: 12, latenciaMs: 95 },
-    { horario: "08:00", sucesso: 2150, falhas: 34, latenciaMs: 168 },
-    { horario: "12:00", sucesso: 2980, falhas: 52, latenciaMs: 210 },
-    {
-        horario: "16:00",
-        sucesso: 3890,
-        falhas: 96,
-        latenciaMs: 342,
-        destaquePico: true,
-    },
-    { horario: "20:00", sucesso: 2640, falhas: 44, latenciaMs: 185 },
-    { horario: "23:59", sucesso: 1420, falhas: 26, latenciaMs: 134 },
+const OPCOES_PERIODO: Array<{ valor: PeriodoHistoricoDias; rotulo: string }> = [
+    { valor: 30, rotulo: "30 dias" },
+    { valor: 15, rotulo: "15 dias" },
+    { valor: 7, rotulo: "7 dias" },
 ];
-
-const TICKS_EIXO_Y = [0, 1000, 2500, 4000];
 
 const formatarTickY = (valor: number) => {
     if (valor === 0) return "0";
-    return `${(valor / 1000).toFixed(1)}k`;
+    if (valor >= 1000) {
+        const emMilhares = valor / 1000;
+        return `${Number.isInteger(emMilhares) ? emMilhares : emMilhares.toFixed(1)}k`;
+    }
+    return String(valor);
 };
 
 type DotProps = {
@@ -65,7 +55,7 @@ type DotProps = {
     cor: string;
 };
 
-const PontoDestaquePico = ({ cx, cy, payload, cor }: DotProps) => {
+const PontoExecucao = ({ cx, cy, payload, cor }: DotProps) => {
     if (cx === undefined || cy === undefined) return null;
 
     if (payload?.destaquePico) {
@@ -90,7 +80,16 @@ const PontoDestaquePico = ({ cx, cy, payload, cor }: DotProps) => {
         );
     }
 
-    return <circle cx={cx} cy={cy} r={3} fill={cor} stroke="#FFFFFF" strokeWidth={1.5} />;
+    return (
+        <circle
+            cx={cx}
+            cy={cy}
+            r={3}
+            fill={cor}
+            stroke="#FFFFFF"
+            strokeWidth={1.5}
+        />
+    );
 };
 
 type CustomTooltipProps = {
@@ -105,10 +104,11 @@ const TooltipCustomizado = ({ active, payload, label }: CustomTooltipProps) => {
     if (!active || !payload || payload.length === 0) return null;
 
     const ponto = payload[0].payload;
+    const tituloPeriodo = ponto.dataCompleta || label || "Período";
 
     return (
         <div className={styles.tooltipCard}>
-            <span className={styles.tooltipHorario}>Horário: {label}</span>
+            <span className={styles.tooltipData}>{tituloPeriodo}</span>
             <div className={styles.tooltipLinha}>
                 <span className={styles.tooltipRotulo}>
                     <span
@@ -132,32 +132,93 @@ const TooltipCustomizado = ({ active, payload, label }: CustomTooltipProps) => {
                 </span>
             </div>
             <div className={styles.tooltipLinha}>
-                <span className={styles.tooltipRotulo}>Latência p90:</span>
-                <span className={styles.tooltipValor}>{ponto.latenciaMs} ms</span>
+                <span className={styles.tooltipRotulo}>Total de testes:</span>
+                <span className={styles.tooltipValor}>
+                    {ponto.total.toLocaleString("pt-BR")}
+                </span>
             </div>
         </div>
     );
 };
 
 export default function HistoricoExecucoes({
-    dados = DADOS_PADRAO,
-    totalSucesso = "48.638",
-    totalFalhas = "282",
-    capacidadeMaxima = "4.820 req/min",
-    taxaDescarte = "0.001%",
-    nivelReferenciaLatencia = 2500,
+    projetoId = null,
+    projetoNome = null,
+    empresaId = null,
+    aguardandoProjeto = false,
+    diasInicial = 30,
 }: HistoricoExecucoesProps) {
+    const [diasSelecionados, setDiasSelecionados] =
+        useState<PeriodoHistoricoDias>(diasInicial);
+
+    const { dados, erro, carregando, recarregar } =
+        useHistoricoExecucoesDashboard({
+            projetoId,
+            empresaId,
+            dias: diasSelecionados,
+            aguardandoProjeto,
+        });
+
+    const totalSucesso = dados?.execucoesBemSucedidas ?? 0;
+    const totalFalhas = dados?.falhasTimeouts ?? 0;
+    const totalExecucoes = dados?.totalExecucoes ?? 0;
+    const totalPassos = dados?.totalPassosExecutados ?? null;
+    const taxaAderenciaTexto = dados?.taxaAderenciaTexto ?? "—";
+    const pontos = dados?.pontos ?? [];
+
+    const possuiProjeto =
+        typeof projetoId === "number" && Number.isInteger(projetoId) && projetoId > 0;
+
+    const possuiDadosGrafico =
+        pontos.length > 0 &&
+        (totalExecucoes > 0 ||
+            pontos.some((item) => item.sucesso > 0 || item.falhas > 0 || item.total > 0));
+
+    const subtituloTexto = projetoNome?.trim()
+        ? `Quantidade de testes realizados em ${projetoNome.trim()} nos últimos ${diasSelecionados} dias`
+        : `Quantidade de testes realizados nos últimos ${diasSelecionados} dias`;
+
     return (
-        <Card className={styles.cardContainer}>
+        <Card
+            className={styles.cardContainer}
+            data-projeto-id={projetoId ?? undefined}
+        >
             <CardHeader className={styles.cabecalho}>
-                <div className={styles.titulosWrapper}>
-                    <CardTitle className={styles.titulo}>
-                        Histórico de Execuções e Latência
-                    </CardTitle>
-                    <CardDescription className={styles.subtitulo}>
-                        Volume horário de requisições ponderado contra picos de
-                        latência (ms)
-                    </CardDescription>
+                <div className={styles.cabecalhoTopo}>
+                    <div className={styles.titulosWrapper}>
+                        <CardTitle className={styles.titulo}>
+                            Histórico de Execuções
+                        </CardTitle>
+                        <CardDescription className={styles.subtitulo}>
+                            {subtituloTexto}
+                        </CardDescription>
+                    </div>
+
+                    <div
+                        className={styles.abasPeriodo}
+                        role="tablist"
+                        aria-label="Filtrar histórico por período em dias"
+                    >
+                        {OPCOES_PERIODO.map((opcao) => {
+                            const ativa = diasSelecionados === opcao.valor;
+                            return (
+                                <button
+                                    key={opcao.valor}
+                                    type="button"
+                                    role="tab"
+                                    aria-selected={ativa}
+                                    className={`${styles.btnPeriodo} ${
+                                        ativa ? styles.btnPeriodoAtivo : ""
+                                    }`}
+                                    onClick={() =>
+                                        setDiasSelecionados(opcao.valor)
+                                    }
+                                >
+                                    {opcao.rotulo}
+                                </button>
+                            );
+                        })}
+                    </div>
                 </div>
 
                 <div className={styles.barraLegenda}>
@@ -170,7 +231,7 @@ export default function HistoricoExecucoes({
                             <span>
                                 Execuções Bem-Sucedidas{" "}
                                 <strong className={styles.valorDestaque}>
-                                    ({totalSucesso})
+                                    ({totalSucesso.toLocaleString("pt-BR")})
                                 </strong>
                             </span>
                         </div>
@@ -183,170 +244,250 @@ export default function HistoricoExecucoes({
                             <span>
                                 Falhas / Timeouts{" "}
                                 <strong className={styles.valorDestaque}>
-                                    ({totalFalhas})
+                                    ({totalFalhas.toLocaleString("pt-BR")})
                                 </strong>
                             </span>
                         </div>
                     </div>
 
                     <div className={styles.referenciaDireita}>
-                        <span
-                            className={styles.linhaTracejadaIcone}
-                            aria-hidden="true"
-                        />
-                        <span>Latência Média p90</span>
+                        <span>
+                            Total de testes realizados:{" "}
+                            <strong className={styles.valorDestaque}>
+                                {totalExecucoes.toLocaleString("pt-BR")}
+                            </strong>
+                        </span>
                     </div>
                 </div>
             </CardHeader>
 
             <CardContent className={styles.conteudo}>
                 <div className={styles.graficoWrapper}>
-                    <ResponsiveContainer width="100%" height="100%">
-                        <AreaChart
-                            data={dados}
-                            margin={{ top: 14, right: 16, left: -12, bottom: 4 }}
+                    {carregando ? (
+                        <div
+                            className={styles.estadoGrafico}
+                            role="status"
+                            aria-live="polite"
                         >
-                            <defs>
-                                <linearGradient
-                                    id="gradienteSucesso"
-                                    x1="0"
-                                    y1="0"
-                                    x2="0"
-                                    y2="1"
-                                >
-                                    <stop
-                                        offset="5%"
-                                        stopColor="#E87A11"
-                                        stopOpacity={0.34}
-                                    />
-                                    <stop
-                                        offset="95%"
-                                        stopColor="#E87A11"
-                                        stopOpacity={0.02}
-                                    />
-                                </linearGradient>
-                                <linearGradient
-                                    id="gradienteFalhas"
-                                    x1="0"
-                                    y1="0"
-                                    x2="0"
-                                    y2="1"
-                                >
-                                    <stop
-                                        offset="5%"
-                                        stopColor="#DC2626"
-                                        stopOpacity={0.28}
-                                    />
-                                    <stop
-                                        offset="95%"
-                                        stopColor="#DC2626"
-                                        stopOpacity={0.02}
-                                    />
-                                </linearGradient>
-                            </defs>
-
-                            <CartesianGrid
-                                strokeDasharray="3 3"
-                                vertical={false}
-                                stroke="#E2E8F0"
+                            <Loader2
+                                size={26}
+                                className={styles.iconeCarregando}
+                                aria-hidden="true"
                             />
-
-                            <XAxis
-                                dataKey="horario"
-                                axisLine={{ stroke: "#CBD5E1" }}
-                                tickLine={false}
-                                tick={{
-                                    fill: "#64748B",
-                                    fontSize: 13,
-                                    fontFamily: "Montserrat, sans-serif",
+                            <p className={styles.textoEstado}>
+                                Carregando histórico de execuções...
+                            </p>
+                        </div>
+                    ) : !possuiProjeto ? (
+                        <div className={styles.estadoGrafico}>
+                            <BarChart3
+                                size={26}
+                                className={styles.iconeVazio}
+                                aria-hidden="true"
+                            />
+                            <p className={styles.textoEstado}>
+                                Nenhum projeto selecionado.
+                            </p>
+                            <span className={styles.subtextoEstado}>
+                                Selecione um projeto em Ambientes Monitorados
+                                para visualizar os testes realizados.
+                            </span>
+                        </div>
+                    ) : erro ? (
+                        <div
+                            className={`${styles.estadoGrafico} ${styles.estadoGraficoErro}`}
+                            role="alert"
+                        >
+                            <AlertCircle
+                                size={26}
+                                className={styles.iconeErro}
+                                aria-hidden="true"
+                            />
+                            <p className={styles.textoEstado}>{erro}</p>
+                            <button
+                                type="button"
+                                className={styles.btnTentarNovamente}
+                                onClick={() => void recarregar()}
+                            >
+                                <RefreshCw size={14} aria-hidden="true" />
+                                Tentar novamente
+                            </button>
+                        </div>
+                    ) : !possuiDadosGrafico ? (
+                        <div className={styles.estadoGrafico}>
+                            <BarChart3
+                                size={26}
+                                className={styles.iconeVazio}
+                                aria-hidden="true"
+                            />
+                            <p className={styles.textoEstado}>
+                                Nenhuma execução registrada nos últimos{" "}
+                                {diasSelecionados} dias.
+                            </p>
+                            <span className={styles.subtextoEstado}>
+                                Altere a janela de dias ou selecione outro
+                                projeto em Ambientes Monitorados.
+                            </span>
+                        </div>
+                    ) : (
+                        <ResponsiveContainer width="100%" height="100%">
+                            <AreaChart
+                                data={pontos}
+                                margin={{
+                                    top: 14,
+                                    right: 16,
+                                    left: -12,
+                                    bottom: 4,
                                 }}
-                                dy={8}
-                            />
+                            >
+                                <defs>
+                                    <linearGradient
+                                        id="gradienteSucesso"
+                                        x1="0"
+                                        y1="0"
+                                        x2="0"
+                                        y2="1"
+                                    >
+                                        <stop
+                                            offset="5%"
+                                            stopColor="#E87A11"
+                                            stopOpacity={0.34}
+                                        />
+                                        <stop
+                                            offset="95%"
+                                            stopColor="#E87A11"
+                                            stopOpacity={0.02}
+                                        />
+                                    </linearGradient>
+                                    <linearGradient
+                                        id="gradienteFalhas"
+                                        x1="0"
+                                        y1="0"
+                                        x2="0"
+                                        y2="1"
+                                    >
+                                        <stop
+                                            offset="5%"
+                                            stopColor="#DC2626"
+                                            stopOpacity={0.28}
+                                        />
+                                        <stop
+                                            offset="95%"
+                                            stopColor="#DC2626"
+                                            stopOpacity={0.02}
+                                        />
+                                    </linearGradient>
+                                </defs>
 
-                            <YAxis
-                                domain={[0, 4000]}
-                                ticks={TICKS_EIXO_Y}
-                                tickFormatter={formatarTickY}
-                                axisLine={false}
-                                tickLine={false}
-                                tick={{
-                                    fill: "#64748B",
-                                    fontSize: 13,
-                                    fontFamily: "Montserrat, sans-serif",
-                                }}
-                            />
+                                <CartesianGrid
+                                    strokeDasharray="3 3"
+                                    vertical={false}
+                                    stroke="#E2E8F0"
+                                />
 
-                            <Tooltip content={<TooltipCustomizado />} />
+                                <XAxis
+                                    dataKey="rotulo"
+                                    minTickGap={24}
+                                    interval="preserveStartEnd"
+                                    axisLine={{ stroke: "#CBD5E1" }}
+                                    tickLine={false}
+                                    tick={{
+                                        fill: "#64748B",
+                                        fontSize: 13,
+                                        fontFamily: "Montserrat, sans-serif",
+                                    }}
+                                    dy={8}
+                                />
 
-                            <ReferenceLine
-                                y={nivelReferenciaLatencia}
-                                stroke="#64748B"
-                                strokeDasharray="5 5"
-                                strokeWidth={1.5}
-                            />
+                                <YAxis
+                                    allowDecimals={false}
+                                    domain={[0, "auto"]}
+                                    tickFormatter={formatarTickY}
+                                    axisLine={false}
+                                    tickLine={false}
+                                    tick={{
+                                        fill: "#64748B",
+                                        fontSize: 13,
+                                        fontFamily: "Montserrat, sans-serif",
+                                    }}
+                                />
 
-                            <Area
-                                type="monotone"
-                                dataKey="sucesso"
-                                stroke="#E87A11"
-                                strokeWidth={2.5}
-                                fillOpacity={1}
-                                fill="url(#gradienteSucesso)"
-                                dot={(props) => (
-                                    <PontoDestaquePico
-                                        key={`dot-sucesso-${props.index}`}
-                                        cx={props.cx}
-                                        cy={props.cy}
-                                        payload={props.payload}
-                                        cor="#E87A11"
-                                    />
-                                )}
-                                activeDot={{
-                                    r: 6,
-                                    stroke: "#FFFFFF",
-                                    strokeWidth: 2,
-                                    fill: "#E87A11",
-                                }}
-                            />
+                                <Tooltip content={<TooltipCustomizado />} />
 
-                            <Area
-                                type="monotone"
-                                dataKey="falhas"
-                                stroke="#DC2626"
-                                strokeWidth={2}
-                                fillOpacity={1}
-                                fill="url(#gradienteFalhas)"
-                                dot={(props) => (
-                                    <PontoDestaquePico
-                                        key={`dot-falhas-${props.index}`}
-                                        cx={props.cx}
-                                        cy={props.cy}
-                                        payload={props.payload}
-                                        cor="#DC2626"
-                                    />
-                                )}
-                                activeDot={{
-                                    r: 5,
-                                    stroke: "#FFFFFF",
-                                    strokeWidth: 2,
-                                    fill: "#DC2626",
-                                }}
-                            />
-                        </AreaChart>
-                    </ResponsiveContainer>
+                                <Area
+                                    type="monotone"
+                                    dataKey="sucesso"
+                                    stroke="#E87A11"
+                                    strokeWidth={2.5}
+                                    fillOpacity={1}
+                                    fill="url(#gradienteSucesso)"
+                                    dot={(props) => (
+                                        <PontoExecucao
+                                            key={`dot-sucesso-${props.index}`}
+                                            cx={props.cx}
+                                            cy={props.cy}
+                                            payload={props.payload}
+                                            cor="#E87A11"
+                                        />
+                                    )}
+                                    activeDot={{
+                                        r: 6,
+                                        stroke: "#FFFFFF",
+                                        strokeWidth: 2,
+                                        fill: "#E87A11",
+                                    }}
+                                />
+
+                                <Area
+                                    type="monotone"
+                                    dataKey="falhas"
+                                    stroke="#DC2626"
+                                    strokeWidth={2}
+                                    fillOpacity={1}
+                                    fill="url(#gradienteFalhas)"
+                                    dot={(props) => (
+                                        <PontoExecucao
+                                            key={`dot-falhas-${props.index}`}
+                                            cx={props.cx}
+                                            cy={props.cy}
+                                            payload={props.payload}
+                                            cor="#DC2626"
+                                        />
+                                    )}
+                                    activeDot={{
+                                        r: 5,
+                                        stroke: "#FFFFFF",
+                                        strokeWidth: 2,
+                                        fill: "#DC2626",
+                                    }}
+                                />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    )}
                 </div>
 
                 <footer className={styles.rodape}>
                     <span className={styles.textoRodape}>
-                        Capacidade máxima aferida:{" "}
-                        <strong className={styles.destaqueRodape}>
-                            {capacidadeMaxima}
-                        </strong>
+                        {totalPassos !== null ? (
+                            <>
+                                Passos executados no período:{" "}
+                                <strong className={styles.destaqueRodape}>
+                                    {totalPassos.toLocaleString("pt-BR")}
+                                </strong>
+                            </>
+                        ) : (
+                            <>
+                                Janela selecionada:{" "}
+                                <strong className={styles.destaqueRodape}>
+                                    Últimos {diasSelecionados} dias
+                                </strong>
+                            </>
+                        )}
                     </span>
                     <span className={styles.textoRodape}>
-                        Taxa de descarte de pacotes (Packet Drop):{" "}
+                        Taxa de Aderência:{" "}
                         <strong className={styles.destaqueRodape}>
-                            {taxaDescarte}
+                            {taxaAderenciaTexto}
                         </strong>
                     </span>
                 </footer>
@@ -354,4 +495,3 @@ export default function HistoricoExecucoes({
         </Card>
     );
 }
-

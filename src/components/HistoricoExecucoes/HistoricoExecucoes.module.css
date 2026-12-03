@@ -15,14 +15,24 @@
 .cabecalho {
     display: flex;
     flex-direction: column;
-    gap: 18px;
+    gap: 16px;
     padding: 0;
+    flex-shrink: 0;
+}
+
+.cabecalhoTopo {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
 }
 
 .titulosWrapper {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 4px;
+    min-width: 0;
 }
 
 .titulo {
@@ -41,6 +51,46 @@
     color: #475E7C;
     margin: 0;
     line-height: var(--lh-compacto);
+}
+
+/* ==========================================
+   SELETOR DE PERÍODO (30 / 15 / 7 DIAS)
+   ========================================== */
+.abasPeriodo {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background-color: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    padding: 4px;
+    border-radius: 8px;
+    flex-shrink: 0;
+}
+
+.btnPeriodo {
+    font-family: "Montserrat", sans-serif;
+    font-size: var(--fonte-compacta);
+    font-weight: var(--peso-semibold, 600);
+    line-height: var(--lh-compacto);
+    color: #475E7C;
+    background: transparent;
+    border: none;
+    padding: 6px 14px;
+    border-radius: 6px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.btnPeriodo:hover {
+    color: #2D3133;
+    background-color: rgba(255, 255, 255, 0.6);
+}
+
+.btnPeriodoAtivo {
+    background-color: #2D3133 !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
 /* ==========================================
@@ -109,15 +159,8 @@
     color: #475E7C;
 }
 
-.linhaTracejadaIcone {
-    width: 22px;
-    height: 0;
-    border-top: 2px dashed #64748B;
-    display: inline-block;
-}
-
 /* ==========================================
-   CONTEÚDO E GRÁFICO RECHARTS
+   CONTEÚDO, GRÁFICO E ESTADOS
    ========================================== */
 .conteudo {
     flex: 1;
@@ -133,6 +176,91 @@
     width: 100%;
     flex: 1;
     min-height: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+.estadoGrafico {
+    flex: 1;
+    min-height: 180px;
+    padding: 24px 20px;
+    background-color: #F8FAFC;
+    border: 1px dashed #D5DCE4;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+}
+
+.estadoGraficoErro {
+    background-color: #FFF7ED;
+    border-color: #FED7AA;
+}
+
+.iconeCarregando {
+    color: var(--laranja, #E87A11);
+    animation: girarIndicador 1s linear infinite;
+}
+
+.iconeErro {
+    color: var(--laranja, #E87A11);
+}
+
+.iconeVazio {
+    color: #475E7C;
+}
+
+.textoEstado {
+    font-family: "Montserrat", sans-serif;
+    font-size: var(--fonte-compacta);
+    font-weight: var(--peso-semibold, 600);
+    line-height: var(--lh-compacto);
+    color: #2D3133;
+    margin: 0;
+}
+
+.subtextoEstado {
+    font-family: "Montserrat", sans-serif;
+    font-size: var(--fonte-pequena);
+    font-weight: var(--peso-normal, 400);
+    line-height: var(--lh-compacto);
+    color: #475E7C;
+    max-width: 420px;
+}
+
+.btnTentarNovamente {
+    margin-top: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: none;
+    background-color: #2D3133;
+    color: #FFFFFF;
+    font-family: "Montserrat", sans-serif;
+    font-size: var(--fonte-pequena);
+    font-weight: var(--peso-semibold, 600);
+    line-height: var(--lh-compacto);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.btnTentarNovamente:hover {
+    background-color: var(--laranja, #E87A11);
+}
+
+@keyframes girarIndicador {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 .tooltipCard {
@@ -148,7 +276,7 @@
     gap: 6px;
 }
 
-.tooltipHorario {
+.tooltipData {
     font-size: var(--fonte-pequena);
     font-weight: var(--peso-bold, 700);
     line-height: var(--lh-compacto);
@@ -190,6 +318,7 @@
     flex-wrap: wrap;
     padding-top: 14px;
     border-top: 1px solid #E2E8F0;
+    flex-shrink: 0;
 }
 
 .textoRodape {
@@ -209,6 +338,22 @@
     .cardContainer {
         height: auto;
         padding: 20px 16px;
+    }
+
+    .cabecalhoTopo {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+    }
+
+    .abasPeriodo {
+        width: 100%;
+        justify-content: space-between;
+    }
+
+    .btnPeriodo {
+        flex: 1;
+        text-align: center;
     }
 
     .barraLegenda {

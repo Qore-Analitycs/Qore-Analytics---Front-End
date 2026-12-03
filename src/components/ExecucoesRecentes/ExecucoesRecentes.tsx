@@ -1,5 +1,13 @@
 import React, { useState } from "react";
-import { AlertTriangle, Check, Clock } from "lucide-react";
+import {
+    AlertCircle,
+    AlertTriangle,
+    Check,
+    Clock,
+    History,
+    Loader2,
+    RefreshCw,
+} from "lucide-react";
 import {
     Card,
     CardContent,
@@ -7,98 +15,49 @@ import {
     CardHeader,
     CardTitle,
 } from "@/components/ui/card";
+import {
+    useExecucoesRecentesDashboard,
+    type ContadoresExecucoesRecentes,
+    type FiltroExecucao,
+    type ItemExecucao,
+    type StatusExecucao,
+} from "@/hooks/useExecucoesRecentesDashboard";
 import styles from "./ExecucoesRecentes.module.css";
 
-export type StatusExecucao = "aprovada" | "falhou" | "em_execucao";
-
-export type FiltroExecucao = "todas" | "aprovadas" | "com_falha";
-
-export type ItemExecucao = {
-    id: string;
-    suiteNome: string;
-    suiteSubtitulo: string;
-    status: StatusExecucao;
-    statusLabel: string;
-    testesPassaram: number;
-    testesTotal: number;
-    duracao: string;
-    inicioRelativo: string;
+export type {
+    ContadoresExecucoesRecentes,
+    FiltroExecucao,
+    ItemExecucao,
+    StatusExecucao,
 };
 
 export type ExecucoesRecentesProps = {
+    projetoId?: number | null;
+    projetoNome?: string | null;
+    empresaId?: number | null;
+    dias?: number | null;
+    usuarioId?: string | null;
+    aguardandoProjeto?: boolean;
+    limite?: number;
     execucoes?: ItemExecucao[];
     titulo?: string;
     subtitulo?: string;
     filtroInicial?: FiltroExecucao;
 };
 
-const EXECUCOES_PADRAO: ItemExecucao[] = [
-    {
-        id: "exec-1",
-        suiteNome: "Autenticação e login",
-        suiteSubtitulo: "Testes automatizados · build #1284",
-        status: "aprovada",
-        statusLabel: "Aprovada",
-        testesPassaram: 48,
-        testesTotal: 48,
-        duracao: "1m 12s",
-        inicioRelativo: "há 4 min",
-    },
-    {
-        id: "exec-2",
-        suiteNome: "Fluxo de checkout",
-        suiteSubtitulo: "Testes E2E · build #1284",
-        status: "falhou",
-        statusLabel: "Falhou",
-        testesPassaram: 36,
-        testesTotal: 42,
-        duracao: "3m 40s",
-        inicioRelativo: "há 11 min",
-    },
-    {
-        id: "exec-3",
-        suiteNome: "Cadastro de clientes",
-        suiteSubtitulo: "Testes automatizados · build #1283",
-        status: "aprovada",
-        statusLabel: "Aprovada",
-        testesPassaram: 64,
-        testesTotal: 64,
-        duracao: "2m 05s",
-        inicioRelativo: "há 26 min",
-    },
-    {
-        id: "exec-4",
-        suiteNome: "Relatórios mensais",
-        suiteSubtitulo: "Regressão · build #1283",
-        status: "em_execucao",
-        statusLabel: "Em execução",
-        testesPassaram: 18,
-        testesTotal: 55,
-        duracao: "0m 47s",
-        inicioRelativo: "há 31 min",
-    },
-    {
-        id: "exec-5",
-        suiteNome: "Notificações por e-mail",
-        suiteSubtitulo: "Testes por commit · build #1282",
-        status: "aprovada",
-        statusLabel: "Aprovada",
-        testesPassaram: 27,
-        testesTotal: 27,
-        duracao: "0m 58s",
-        inicioRelativo: "há 1 h",
-    },
-    {
-        id: "exec-6",
-        suiteNome: "Permissões de usuário",
-        suiteSubtitulo: "Testes automatizados · build #1282",
-        status: "falhou",
-        statusLabel: "Falhou",
-        testesPassaram: 51,
-        testesTotal: 53,
-        duracao: "1m 33s",
-        inicioRelativo: "há 2 h",
-    },
+type OpcaoAbaFiltro = {
+    valor: FiltroExecucao;
+    rotulo: string;
+    chaveContador: keyof Pick<
+        ContadoresExecucoesRecentes,
+        "todas" | "aprovadas" | "comFalha"
+    >;
+};
+
+const OPCOES_ABAS: OpcaoAbaFiltro[] = [
+    { valor: "todas", rotulo: "Todas", chaveContador: "todas" },
+    { valor: "aprovadas", rotulo: "Aprovadas", chaveContador: "aprovadas" },
+    { valor: "com_falha", rotulo: "Com falha", chaveContador: "comFalha" },
 ];
 
 const MAPA_CLASSES_ICONE: Record<StatusExecucao, string> = {
@@ -126,28 +85,210 @@ const renderIconeStatus = (status: StatusExecucao) => {
     }
 };
 
+const comporSubtituloExibido = ({
+    modoEstatico,
+    subtituloApi,
+    atualizadoTextoApi,
+    subtituloProp,
+    projetoNome,
+    possuiProjeto,
+    carregando,
+}: {
+    modoEstatico: boolean;
+    subtituloApi: string | null;
+    atualizadoTextoApi: string | null;
+    subtituloProp?: string;
+    projetoNome?: string | null;
+    possuiProjeto: boolean;
+    carregando: boolean;
+}): string => {
+    if (modoEstatico) {
+        return (
+            subtituloProp?.trim() ||
+            "Últimas 6 execuções dos pipelines de teste"
+        );
+    }
+
+    if (subtituloApi && atualizadoTextoApi) {
+        if (
+            subtituloApi
+                .toLowerCase()
+                .includes(atualizadoTextoApi.toLowerCase())
+        ) {
+            return subtituloApi;
+        }
+        return atualizadoTextoApi.startsWith("(")
+            ? `${subtituloApi} ${atualizadoTextoApi}`
+            : `${subtituloApi} (${atualizadoTextoApi})`;
+    }
+
+    if (subtituloApi) {
+        return subtituloApi;
+    }
+
+    if (atualizadoTextoApi) {
+        const base = projetoNome?.trim()
+            ? `Últimas execuções de ${projetoNome.trim()}`
+            : "Últimas 6 execuções dos pipelines de teste";
+        return atualizadoTextoApi.startsWith("(")
+            ? `${base} ${atualizadoTextoApi}`
+            : `${base} (${atualizadoTextoApi})`;
+    }
+
+    if (!carregando && !possuiProjeto) {
+        return "Selecione um projeto em Ambientes Monitorados para visualizar as execuções recentes";
+    }
+
+    if (projetoNome?.trim()) {
+        return `Últimas 6 execuções dos pipelines de teste em ${projetoNome.trim()}`;
+    }
+
+    return (
+        subtituloProp?.trim() || "Últimas 6 execuções dos pipelines de teste"
+    );
+};
+
+const renderCelulaTestes = (item: ItemExecucao) => {
+    const textoLimpo = item.testesTexto?.trim();
+    if (textoLimpo) {
+        const matchFracao = textoLimpo.match(/^(\d+)\s*\/\s*(\d+)$/);
+        if (matchFracao) {
+            const [, aprovados, total] = matchFracao;
+            return (
+                <>
+                    <strong className={styles.testesPassaram}>
+                        {aprovados}
+                    </strong>
+                    <span className={styles.testesTotal}> / {total}</span>
+                </>
+            );
+        }
+
+        return <span className={styles.testesTextoSimples}>{textoLimpo}</span>;
+    }
+
+    if (item.testesPassaram !== null && item.testesTotal !== null) {
+        return (
+            <>
+                <strong className={styles.testesPassaram}>
+                    {item.testesPassaram}
+                </strong>
+                <span className={styles.testesTotal}>
+                    {" "}
+                    / {item.testesTotal}
+                </span>
+            </>
+        );
+    }
+
+    if (item.testesPassaram !== null) {
+        return (
+            <strong className={styles.testesPassaram}>
+                {item.testesPassaram}
+            </strong>
+        );
+    }
+
+    return <span className={styles.testesTotal}>—</span>;
+};
+
 export default function ExecucoesRecentes({
-    execucoes = EXECUCOES_PADRAO,
-    titulo = "Execuções Recentes",
-    subtitulo = "Últimas 6 execuções dos pipelines de teste (atualizado há 2 min)",
+    projetoId = null,
+    projetoNome = null,
+    empresaId = null,
+    dias = null,
+    usuarioId = null,
+    aguardandoProjeto = false,
+    limite = 6,
+    execucoes,
+    titulo,
+    subtitulo,
     filtroInicial = "todas",
 }: ExecucoesRecentesProps) {
     const [filtroAtivo, setFiltroAtivo] =
         useState<FiltroExecucao>(filtroInicial);
 
-    const execucoesFiltradas = execucoes.filter((item) => {
-        if (filtroAtivo === "aprovadas") return item.status === "aprovada";
-        if (filtroAtivo === "com_falha") return item.status === "falhou";
-        return true;
+    const modoEstatico = execucoes !== undefined;
+
+    const {
+        dados,
+        tituloApi,
+        subtituloApi,
+        atualizadoTextoApi,
+        contadores,
+        erro,
+        carregando,
+        recarregar,
+    } = useExecucoesRecentesDashboard({
+        projetoId,
+        empresaId,
+        dias,
+        usuarioId,
+        filtro: filtroAtivo,
+        limite,
+        aguardandoProjeto,
+        habilitado: !modoEstatico,
     });
 
+    const possuiProjeto =
+        modoEstatico ||
+        (typeof projetoId === "number" &&
+            Number.isInteger(projetoId) &&
+            projetoId > 0);
+
+    const itensExibidos = modoEstatico
+        ? execucoes.filter((item) => {
+              if (filtroAtivo === "aprovadas") {
+                  return item.status === "aprovada";
+              }
+              if (filtroAtivo === "com_falha") {
+                  return item.status === "falhou";
+              }
+              return true;
+          })
+        : (dados?.itens ?? []);
+
+    const contadoresEfetivos: ContadoresExecucoesRecentes | null = modoEstatico
+        ? {
+              todas: execucoes.length,
+              aprovadas: execucoes.filter((item) => item.status === "aprovada")
+                  .length,
+              comFalha: execucoes.filter((item) => item.status === "falhou")
+                  .length,
+          }
+        : contadores;
+
+    const tituloExibido =
+        titulo?.trim() || tituloApi || "Execuções Recentes";
+    const subtituloExibido = comporSubtituloExibido({
+        modoEstatico,
+        subtituloApi,
+        atualizadoTextoApi,
+        subtituloProp: subtitulo,
+        projetoNome,
+        possuiProjeto,
+        carregando,
+    });
+
+    const mensagemListaVazia =
+        filtroAtivo === "aprovadas"
+            ? "Nenhuma execução aprovada encontrada para este projeto."
+            : filtroAtivo === "com_falha"
+              ? "Nenhuma execução com falha encontrada para este projeto."
+              : "Nenhuma execução recente encontrada para este projeto.";
+
     return (
-        <Card className={styles.cardContainer}>
+        <Card
+            className={styles.cardContainer}
+            data-projeto-id={projetoId ?? undefined}
+        >
             <CardHeader className={styles.cabecalho}>
                 <div className={styles.titulosWrapper}>
-                    <CardTitle className={styles.titulo}>{titulo}</CardTitle>
+                    <CardTitle className={styles.titulo}>
+                        {tituloExibido}
+                    </CardTitle>
                     <CardDescription className={styles.subtitulo}>
-                        {subtitulo}
+                        {subtituloExibido}
                     </CardDescription>
                 </div>
 
@@ -156,64 +297,122 @@ export default function ExecucoesRecentes({
                     role="tablist"
                     aria-label="Filtrar execuções de testes"
                 >
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={filtroAtivo === "todas"}
-                        className={`${styles.btnAba} ${filtroAtivo === "todas" ? styles.btnAbaAtiva : ""
-                            }`}
-                        onClick={() => setFiltroAtivo("todas")}
-                    >
-                        Todas
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={filtroAtivo === "aprovadas"}
-                        className={`${styles.btnAba} ${filtroAtivo === "aprovadas" ? styles.btnAbaAtiva : ""
-                            }`}
-                        onClick={() => setFiltroAtivo("aprovadas")}
-                    >
-                        Aprovadas
-                    </button>
-                    <button
-                        type="button"
-                        role="tab"
-                        aria-selected={filtroAtivo === "com_falha"}
-                        className={`${styles.btnAba} ${filtroAtivo === "com_falha" ? styles.btnAbaAtiva : ""
-                            }`}
-                        onClick={() => setFiltroAtivo("com_falha")}
-                    >
-                        Com falha
-                    </button>
+                    {OPCOES_ABAS.map((aba) => {
+                        const ativa = filtroAtivo === aba.valor;
+                        const contagem =
+                            contadoresEfetivos?.[aba.chaveContador];
+
+                        return (
+                            <button
+                                key={aba.valor}
+                                type="button"
+                                role="tab"
+                                aria-selected={ativa}
+                                className={`${styles.btnAba} ${
+                                    ativa ? styles.btnAbaAtiva : ""
+                                }`}
+                                onClick={() => setFiltroAtivo(aba.valor)}
+                            >
+                                <span>{aba.rotulo}</span>
+                                {typeof contagem === "number" && (
+                                    <span className={styles.contadorAba}>
+                                        {contagem}
+                                    </span>
+                                )}
+                            </button>
+                        );
+                    })}
                 </div>
             </CardHeader>
 
             <CardContent className={styles.conteudo}>
-                <div className={styles.tabelaWrapper}>
-                    <div className={styles.gridCabecalho}>
-                        <span>Suíte</span>
-                        <span>Status</span>
-                        <span>Testes</span>
-                        <span>Duração</span>
-                        <span>Início</span>
+                {carregando ? (
+                    <div
+                        className={styles.estadoPainel}
+                        role="status"
+                        aria-live="polite"
+                    >
+                        <Loader2
+                            size={26}
+                            className={styles.iconeCarregando}
+                            aria-hidden="true"
+                        />
+                        <p className={styles.textoEstado}>
+                            Carregando execuções recentes...
+                        </p>
                     </div>
-
-                    {execucoesFiltradas.length === 0 ? (
-                        <div className={styles.estadoVazio}>
-                            Nenhuma execução encontrada para o filtro selecionado.
+                ) : !possuiProjeto ? (
+                    <div className={styles.estadoPainel}>
+                        <History
+                            size={26}
+                            className={styles.iconeVazio}
+                            aria-hidden="true"
+                        />
+                        <p className={styles.textoEstado}>
+                            Nenhum projeto selecionado.
+                        </p>
+                        <span className={styles.subtextoEstado}>
+                            Selecione um projeto em Ambientes Monitorados para
+                            acompanhar as execuções recentes.
+                        </span>
+                    </div>
+                ) : erro ? (
+                    <div
+                        className={`${styles.estadoPainel} ${styles.estadoPainelErro}`}
+                        role="alert"
+                    >
+                        <AlertCircle
+                            size={26}
+                            className={styles.iconeErro}
+                            aria-hidden="true"
+                        />
+                        <p className={styles.textoEstado}>{erro}</p>
+                        <button
+                            type="button"
+                            className={styles.btnTentarNovamente}
+                            onClick={() => void recarregar()}
+                        >
+                            <RefreshCw size={14} aria-hidden="true" />
+                            Tentar novamente
+                        </button>
+                    </div>
+                ) : itensExibidos.length === 0 ? (
+                    <div className={styles.estadoPainel}>
+                        <History
+                            size={26}
+                            className={styles.iconeVazio}
+                            aria-hidden="true"
+                        />
+                        <p className={styles.textoEstado}>
+                            {mensagemListaVazia}
+                        </p>
+                        <span className={styles.subtextoEstado}>
+                            Altere o filtro selecionado ou escolha outro projeto
+                            em Ambientes Monitorados.
+                        </span>
+                    </div>
+                ) : (
+                    <div className={styles.tabelaWrapper}>
+                        <div className={styles.gridCabecalho}>
+                            <span>Suíte</span>
+                            <span>Status</span>
+                            <span>Testes</span>
+                            <span>Duração</span>
+                            <span>Início</span>
                         </div>
-                    ) : (
+
                         <ul className={styles.listaExecucoes}>
-                            {execucoesFiltradas.map((item) => {
+                            {itensExibidos.map((item, indice) => {
                                 const classeIcone =
-                                    MAPA_CLASSES_ICONE[item.status];
+                                    MAPA_CLASSES_ICONE[item.status] ??
+                                    styles.iconeEmExecucao;
                                 const classeBadge =
-                                    MAPA_CLASSES_BADGE[item.status];
+                                    MAPA_CLASSES_BADGE[item.status] ??
+                                    styles.badgeEmExecucao;
 
                                 return (
                                     <li
-                                        key={item.id}
+                                        key={`${item.id}-${indice}`}
                                         className={styles.linhaExecucao}
                                     >
                                         {/* 1. Suíte (Ícone + Título e Subtítulo) */}
@@ -225,13 +424,17 @@ export default function ExecucoesRecentes({
                                                 {renderIconeStatus(item.status)}
                                             </span>
                                             <div className={styles.infoSuite}>
-                                                <h4 className={styles.nomeSuite}>
+                                                <h4
+                                                    className={styles.nomeSuite}
+                                                    title={item.suiteNome}
+                                                >
                                                     {item.suiteNome}
                                                 </h4>
                                                 <span
                                                     className={
                                                         styles.subtituloSuite
                                                     }
+                                                    title={item.suiteSubtitulo}
                                                 >
                                                     {item.suiteSubtitulo}
                                                 </span>
@@ -249,19 +452,7 @@ export default function ExecucoesRecentes({
 
                                         {/* 3. Contagem de Testes */}
                                         <div className={styles.celulaTestes}>
-                                            <strong
-                                                className={
-                                                    styles.testesPassaram
-                                                }
-                                            >
-                                                {item.testesPassaram}
-                                            </strong>
-                                            <span
-                                                className={styles.testesTotal}
-                                            >
-                                                {" "}
-                                                / {item.testesTotal}
-                                            </span>
+                                            {renderCelulaTestes(item)}
                                         </div>
 
                                         {/* 4. Duração */}
@@ -277,8 +468,8 @@ export default function ExecucoesRecentes({
                                 );
                             })}
                         </ul>
-                    )}
-                </div>
+                    </div>
+                )}
             </CardContent>
         </Card>
     );

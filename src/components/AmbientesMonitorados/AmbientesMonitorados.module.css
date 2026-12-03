@@ -1,6 +1,6 @@
 .cardContainer {
     width: 100%;
-    min-height: 560px;
+    height: 560px;
     background-color: var(--branco, #FFFFFF);
     border: 2px solid #D5DCE4;
     border-radius: 12px;
@@ -48,6 +48,7 @@
     flex-direction: column;
     padding: 0;
     flex: 1;
+    min-height: 0;
 }
 
 /* ==========================================
@@ -60,6 +61,8 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
+    flex: 1;
+    min-height: 0;
     max-height: 440px;
     overflow-y: auto;
     padding-right: 4px;
@@ -80,7 +83,17 @@
     border-radius: 999px;
 }
 
+.itemAmbiente {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
 .subCardAmbiente {
+    width: 100%;
+    text-align: left;
+    font: inherit;
+    color: inherit;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -89,12 +102,32 @@
     background-color: #F8FAFC;
     border: 1px solid #E2E8F0;
     border-radius: 10px;
-    transition: background-color 0.15s ease, border-color 0.15s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .subCardAmbiente:hover {
     background-color: #F1F5F9;
     border-color: #CBD5E1;
+}
+
+.subCardAmbienteClicavel {
+    cursor: pointer;
+}
+
+.subCardAmbienteClicavel:focus-visible {
+    outline: 2px solid var(--laranja, #E87A11);
+    outline-offset: 2px;
+}
+
+.subCardAmbienteAtivo {
+    background-color: #FEF7F0;
+    border-color: var(--laranja, #E87A11);
+    box-shadow: inset 3px 0 0 var(--laranja, #E87A11);
+}
+
+.subCardAmbienteAtivo:hover {
+    background-color: #FEF7F0;
+    border-color: var(--laranja, #E87A11);
 }
 
 .infoEsquerda {
@@ -111,6 +144,9 @@
     color: #2D3133;
     margin: 0;
     line-height: var(--lh-compacto);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .subtituloAmbiente {
@@ -120,6 +156,9 @@
     color: #475E7C;
     margin: 0;
     line-height: var(--lh-compacto);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* ==========================================
@@ -178,11 +217,99 @@
     line-height: var(--lh-compacto);
     color: #64748B;
     white-space: nowrap;
+    max-width: 180px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ==========================================
+   ESTADOS: LOADING, ERRO E VAZIO
+   ========================================== */
+.estadoLista {
+    flex: 1;
+    min-height: 220px;
+    padding: 24px 18px;
+    background-color: #F8FAFC;
+    border: 1px dashed #D5DCE4;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+}
+
+.estadoListaErro {
+    background-color: #FFF7ED;
+    border-color: #FED7AA;
+}
+
+.iconeCarregando {
+    color: var(--laranja, #E87A11);
+    animation: girarIndicador 1s linear infinite;
+}
+
+.iconeErro {
+    color: var(--laranja, #E87A11);
+}
+
+.iconeVazio {
+    color: #475E7C;
+}
+
+.textoEstado {
+    font-family: "Montserrat", sans-serif;
+    font-size: var(--fonte-compacta);
+    font-weight: var(--peso-semibold, 600);
+    line-height: var(--lh-compacto);
+    color: #2D3133;
+    margin: 0;
+}
+
+.subtextoEstado {
+    font-family: "Montserrat", sans-serif;
+    font-size: var(--fonte-pequena);
+    font-weight: var(--peso-normal, 400);
+    line-height: var(--lh-compacto);
+    color: #475E7C;
+    max-width: 300px;
+}
+
+.btnTentarNovamente {
+    margin-top: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: none;
+    background-color: #2D3133;
+    color: #FFFFFF;
+    font-family: "Montserrat", sans-serif;
+    font-size: var(--fonte-pequena);
+    font-weight: var(--peso-semibold, 600);
+    line-height: var(--lh-compacto);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.btnTentarNovamente:hover {
+    background-color: var(--laranja, #E87A11);
+}
+
+@keyframes girarIndicador {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 @media (max-width: 768px) {
     .cardContainer {
-        min-height: auto;
+        height: auto;
         padding: 20px 16px;
     }
 

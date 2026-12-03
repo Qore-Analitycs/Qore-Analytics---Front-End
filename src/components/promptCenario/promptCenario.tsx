@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Input from "../input/input";
 import Botao from "../botao/botao";
 import Select, { OpcaoSelect } from "../select/select";
-import { useProjeto } from "@/hooks/useProjeto";
+import { useProjetosVinculadosUsuario } from "@/hooks/useProjetosVinculadosUsuario";
 import type {
   GitHubInspecaoEstado,
   GitHubInspecaoRespostaDto,
@@ -69,7 +69,12 @@ const PromptCenario = ({
   onDadosChange,
   onGerarRoteiro,
 }: PromptCenarioProps) => {
-  const { projetos, carregandoProjetos } = useProjeto();
+  const {
+    projetosVinculados,
+    carregando: carregandoProjetos,
+    erro: erroProjetos,
+    recarregar: recarregarProjetos,
+  } = useProjetosVinculadosUsuario();
 
   const [urlPullRequest, setUrlPullRequest] = useState(urlInicial);
   const [urlAlvo, setUrlAlvo] = useState(urlAlvoInicial);
@@ -80,15 +85,67 @@ const PromptCenario = ({
 
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const ultimaUrlInspecionadaRef = useRef<string>("");
+  const ultimoProjetoEmitidoRef = useRef<number>(projetoInicial);
+  const onDadosChangeRef = useRef(onDadosChange);
 
-  const opcoesProjetos: OpcaoSelect[] = projetos.map((p) => ({
+  useEffect(() => {
+    onDadosChangeRef.current = onDadosChange;
+  }, [onDadosChange]);
+
+  const projetoSelecionadoAtual =
+    !carregandoProjetos && !erroProjetos
+      ? projetosVinculados.find((p) => p.id === projetoId) ?? null
+      : null;
+
+  const projetoIdEfetivo = projetoSelecionadoAtual
+    ? projetoSelecionadoAtual.id
+    : 0;
+
+  const opcoesProjetos: OpcaoSelect[] = projetosVinculados.map((p) => ({
     texto: p.nome,
     valor: String(p.id),
   }));
 
+  const semProjetosVinculados =
+    !carregandoProjetos && !erroProjetos && opcoesProjetos.length === 0;
+
+  const placeholderProjeto = carregandoProjetos
+    ? "Carregando projetos..."
+    : erroProjetos
+      ? "Erro ao carregar projetos"
+      : semProjetosVinculados
+        ? "Nenhum projeto vinculado"
+        : "Selecione o projeto";
+
+  useEffect(() => {
+    if (carregandoProjetos) return;
+    if (ultimoProjetoEmitidoRef.current === projetoIdEfetivo) return;
+
+    ultimoProjetoEmitidoRef.current = projetoIdEfetivo;
+    onDadosChangeRef.current?.({
+      projetoId: projetoIdEfetivo,
+      urlPullRequest: urlPullRequest.trim(),
+      urlAlvo: urlAlvo.trim(),
+      branch: branch.trim(),
+      commit: commit.trim(),
+      descricaoFluxo: descricaoFluxo.trim(),
+    });
+  }, [
+    branch,
+    carregandoProjetos,
+    commit,
+    descricaoFluxo,
+    projetoIdEfetivo,
+    urlAlvo,
+    urlPullRequest,
+  ]);
+
   const emitirMudanca = (parcial: Partial<DadosPromptCenario>) => {
+    const proximoProjetoId = parcial.projetoId ?? projetoIdEfetivo;
+    ultimoProjetoEmitidoRef.current = proximoProjetoId;
+
     onDadosChange?.({
-      projetoId: parcial.projetoId ?? Number(projetoId),
+      projetoId: proximoProjetoId,
       urlPullRequest: (parcial.urlPullRequest ?? urlPullRequest).trim(),
       urlAlvo: (parcial.urlAlvo ?? urlAlvo).trim(),
       branch: (parcial.branch ?? branch).trim(),
@@ -160,9 +217,11 @@ const PromptCenario = ({
 
   const handleProjetoChange = (novoValor: string) => {
     const novoId = Number(novoValor);
-    setProjetoId(novoId);
+    const projetoSelecionado = projetosVinculados.find((p) => p.id === novoId);
+    const idValido = projetoSelecionado ? projetoSelecionado.id : 0;
 
-    const projetoSelecionado = projetos.find((p) => p.id === novoId);
+    setProjetoId(idValido);
+
     const urlDoProjeto = projetoSelecionado?.urlAlvo?.trim() || "";
     const proximaUrlAlvo =
       !urlAlvo.trim() && urlDoProjeto ? urlDoProjeto : urlAlvo;
@@ -171,7 +230,7 @@ const PromptCenario = ({
       setUrlAlvo(urlDoProjeto);
     }
 
-    emitirMudanca({ projetoId: novoId, urlAlvo: proximaUrlAlvo });
+    emitirMudanca({ projetoId: idValido, urlAlvo: proximaUrlAlvo });
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -181,7 +240,7 @@ const PromptCenario = ({
     }
 
     onGerarRoteiro({
-      projetoId: Number(projetoId),
+      projetoId: projetoIdEfetivo,
       urlPullRequest: urlPullRequest.trim(),
       urlAlvo: urlAlvo.trim(),
       branch: branch.trim(),
@@ -199,9 +258,9 @@ const PromptCenario = ({
 
   const opcoesCommits: OpcaoSelect[] = dadosGitHub
     ? dadosGitHub.commits.map((c) => ({
-        valor: c.sha,
-        texto: `${c.shortSha} — ${c.titulo}`,
-      }))
+      valor: c.sha,
+      texto: `${c.shortSha} — ${c.titulo}`,
+    }))
     : [];
 
   const erroGitHub =
@@ -255,16 +314,38 @@ const PromptCenario = ({
           </div>
 
           <div className={styles.containerInputUrl}>
-            <Select
-              label="Projeto"
-              placeholder={
-                carregandoProjetos ? "Carregando..." : "Selecione o projeto"
-              }
-              opcoes={opcoesProjetos}
-              value={projetoId ? String(projetoId) : ""}
-              onChange={handleProjetoChange}
-              disabled={carregando || carregandoProjetos}
-            />
+            <div className={styles.campoProjeto}>
+              <Select
+                id="projeto-cenario"
+                label="Projeto"
+                placeholder={placeholderProjeto}
+                opcoes={opcoesProjetos}
+                value={projetoIdEfetivo > 0 ? String(projetoIdEfetivo) : ""}
+                erro={erroProjetos ?? undefined}
+                onChange={handleProjetoChange}
+                disabled={
+                  carregando ||
+                  carregandoProjetos ||
+                  Boolean(erroProjetos) ||
+                  semProjetosVinculados
+                }
+              />
+              {erroProjetos && (
+                <button
+                  type="button"
+                  className={styles.btnTentarNovamenteProjetos}
+                  onClick={() => void recarregarProjetos()}
+                  disabled={carregando}
+                >
+                  Tentar novamente
+                </button>
+              )}
+              {semProjetosVinculados && (
+                <p className={styles.avisoSemProjetos}>
+                  Nenhum projeto está vinculado ao seu usuário.
+                </p>
+              )}
+            </div>
 
             {opcoesBranches.length > 0 ? (
               <Select

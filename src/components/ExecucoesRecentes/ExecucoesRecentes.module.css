@@ -58,6 +58,11 @@
 }
 
 .btnAba {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
     font-family: "Montserrat", sans-serif;
     font-size: var(--fonte-compacta);
     font-weight: var(--peso-semibold, 600);
@@ -82,6 +87,26 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
+.contadorAba {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: #E2E8F0;
+    color: #334155;
+    font-size: var(--fonte-micro);
+    font-weight: var(--peso-bold, 700);
+    line-height: 1;
+}
+
+.btnAbaAtiva .contadorAba {
+    background-color: rgba(255, 255, 255, 0.2);
+    color: #FFFFFF;
+}
+
 /* ==========================================
    CONTEÚDO E TABELA DE EXECUÇÕES
    ========================================== */
@@ -100,10 +125,10 @@
 
 .gridCabecalho {
     display: grid;
-    grid-template-columns: minmax(260px, 2.3fr) minmax(130px, 1fr) minmax(96px, 0.9fr) minmax(96px, 0.9fr) minmax(90px, 0.8fr);
+    grid-template-columns: minmax(280px, 3fr) minmax(140px, 1fr) minmax(105px, 0.75fr) minmax(105px, 0.75fr) minmax(96px, 0.6fr);
     align-items: center;
-    gap: 16px;
-    padding: 8px 16px;
+    gap: 24px;
+    padding: 8px 20px;
     font-family: "Montserrat", sans-serif;
     font-size: var(--fonte-pequena);
     font-weight: var(--peso-semibold, 600);
@@ -119,16 +144,16 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
     width: 100%;
 }
 
 .linhaExecucao {
     display: grid;
-    grid-template-columns: minmax(260px, 2.3fr) minmax(130px, 1fr) minmax(96px, 0.9fr) minmax(96px, 0.9fr) minmax(90px, 0.8fr);
+    grid-template-columns: minmax(280px, 3fr) minmax(140px, 1fr) minmax(105px, 0.75fr) minmax(105px, 0.75fr) minmax(96px, 0.6fr);
     align-items: center;
-    gap: 16px;
-    padding: 12px 16px;
+    gap: 24px;
+    padding: 14px 20px;
     background-color: #F8FAFC;
     border: 1px solid #E2E8F0;
     border-radius: 8px;
@@ -144,7 +169,7 @@
 .celulaSuite {
     display: flex;
     align-items: center;
-    gap: 12px;
+    gap: 14px;
     min-width: 0;
 }
 
@@ -257,6 +282,11 @@
     font-weight: var(--peso-normal, 400);
 }
 
+.testesTextoSimples {
+    font-weight: var(--peso-semibold, 600);
+    color: #2D3133;
+}
+
 /* 4. Coluna DURAÇÃO */
 .celulaDuracao {
     font-family: "Montserrat", sans-serif;
@@ -277,21 +307,103 @@
     white-space: nowrap;
 }
 
-.estadoVazio {
-    padding: 28px 16px;
-    text-align: center;
-    font-family: "Montserrat", sans-serif;
-    font-size: var(--fonte-corpo);
-    line-height: var(--lh-corpo);
-    color: #64748B;
+/* ==========================================
+   ESTADOS: LOADING, ERRO E VAZIO
+   ========================================== */
+.estadoPainel {
+    width: 100%;
+    min-height: 210px;
+    padding: 28px 20px;
     background-color: #F8FAFC;
     border: 1px dashed #D5DCE4;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+    box-sizing: border-box;
+}
+
+.estadoPainelErro {
+    background-color: #FFF7ED;
+    border-color: #FED7AA;
+}
+
+.iconeCarregando {
+    color: var(--laranja, #E87A11);
+    animation: girarIndicador 1s linear infinite;
+}
+
+.iconeErro {
+    color: var(--laranja, #E87A11);
+}
+
+.iconeVazio {
+    color: #475E7C;
+}
+
+.textoEstado {
+    font-family: "Montserrat", sans-serif;
+    font-size: var(--fonte-compacta);
+    font-weight: var(--peso-semibold, 600);
+    line-height: var(--lh-compacto);
+    color: #2D3133;
+    margin: 0;
+}
+
+.subtextoEstado {
+    font-family: "Montserrat", sans-serif;
+    font-size: var(--fonte-pequena);
+    font-weight: var(--peso-normal, 400);
+    line-height: var(--lh-compacto);
+    color: #475E7C;
+    max-width: 460px;
+}
+
+.btnTentarNovamente {
+    margin-top: 4px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
     border-radius: 8px;
+    border: none;
+    background-color: #2D3133;
+    color: #FFFFFF;
+    font-family: "Montserrat", sans-serif;
+    font-size: var(--fonte-pequena);
+    font-weight: var(--peso-semibold, 600);
+    line-height: var(--lh-compacto);
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.btnTentarNovamente:hover {
+    background-color: var(--laranja, #E87A11);
+}
+
+@keyframes girarIndicador {
+    from {
+        transform: rotate(0deg);
+    }
+
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 @media (max-width: 768px) {
     .cardContainer {
         padding: 20px 16px;
+    }
+
+    .gridCabecalho,
+    .linhaExecucao {
+        gap: 16px;
+        padding-left: 16px;
+        padding-right: 16px;
     }
 
     .cabecalho {

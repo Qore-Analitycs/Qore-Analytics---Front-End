@@ -49,6 +49,46 @@
     width: 100%;
 }
 
+.campoProjeto {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+}
+
+.avisoSemProjetos {
+    margin: 6px 0 0;
+    font-family: "Montserrat", sans-serif;
+    font-size: var(--fonte-micro);
+    line-height: var(--lh-compacto);
+    color: #CBD5E1;
+}
+
+.btnTentarNovamenteProjetos {
+    margin-top: 6px;
+    align-self: flex-start;
+    padding: 0;
+    border: none;
+    background: transparent;
+    font-family: "Montserrat", sans-serif;
+    font-size: var(--fonte-micro);
+    font-weight: var(--peso-semibold, 600);
+    line-height: var(--lh-compacto);
+    color: var(--laranja, #E87A11);
+    cursor: pointer;
+    text-decoration: underline;
+    transition: opacity 0.15s ease;
+}
+
+.btnTentarNovamenteProjetos:hover:not(:disabled) {
+    opacity: 0.85;
+}
+
+.btnTentarNovamenteProjetos:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
 .statusGitHub {
     margin: 6px 0 0;
     font-size: 12px;

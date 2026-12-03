@@ -36,28 +36,25 @@
 }
 
 /* ==========================================
-   GRID PRINCIPAL INFERIOR (2 COLUNAS ASSIMÉTRICAS 2:1)
+   GRID PRINCIPAL (LINHA 1: 2:1 | LINHA 2: 100%)
    ========================================== */
 .gridMonitoramento {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: 24px;
-    align-items: start;
+    align-items: stretch;
     width: 100%;
 }
 
-.colunaHistorico {
+.celulaHistorico,
+.celulaAmbientes {
     display: flex;
-    flex-direction: column;
-    gap: 24px;
     width: 100%;
     min-width: 0;
 }
 
-.colunaDireita {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
+.celulaExecucoesRecentes {
+    grid-column: 1 / -1;
     width: 100%;
     min-width: 0;
 }
