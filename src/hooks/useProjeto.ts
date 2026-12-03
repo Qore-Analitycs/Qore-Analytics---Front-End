@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useSyncExternalStore } from "react";
 import type { CriarProjeto, FiltrosProjeto, Projeto } from "@/@types/projeto";
-import { ProjetoService } from "@/services/projetoService";
+import {
+  extrairMensagemErroProjeto,
+  ProjetoService,
+} from "@/services/projetoService";
 import { toastErro } from "@/utils/toast";
 
 const TAMANHO_PAGINA_PADRAO = 10;
@@ -171,6 +174,35 @@ export function useProjeto(opcoes?: UseProjetoOptions) {
     [listarProjetos]
   );
 
+  const adicionarUsuarioProjeto = useCallback(
+    async (projetoId: number, usuarioId: string) => {
+      try {
+        const projetoAtualizado = await ProjetoService.adicionarUsuario(
+          projetoId,
+          usuarioId
+        );
+
+        atualizarStore({
+          projetos: estadoStore.projetos.map((item) =>
+            item.id === projetoAtualizado.id ? projetoAtualizado : item
+          ),
+        });
+
+        return projetoAtualizado;
+      } catch (error) {
+        toastErro(
+          extrairMensagemErroProjeto(
+            error,
+            "Erro ao adicionar usuário ao projeto."
+          )
+        );
+        console.error(error);
+        return undefined;
+      }
+    },
+    []
+  );
+
   useEffect(() => {
     if (!carregarAutomaticamente) return;
 
@@ -207,5 +239,6 @@ export function useProjeto(opcoes?: UseProjetoOptions) {
     buscarProjetos,
     mudarPagina,
     cadastrarProjeto,
+    adicionarUsuarioProjeto,
   };
 }

@@ -173,66 +173,18 @@
 
 /* 4. Assinatura DoD e Botão de Relatório no Histórico */
 .celulaAssinatura {
-    min-width: 190px;
-}
-
-.assinaturaResumo {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    text-align: left;
-    max-width: 240px;
-}
-
-.assinaturaMiniatura {
-    width: 64px;
-    height: 32px;
-    object-fit: contain;
-    background-color: #FFFFFF;
-    border: 1px solid #E2E8F0;
-    border-radius: 6px;
-    padding: 2px 4px;
-    flex-shrink: 0;
-}
-
-.assinaturaTextos {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 3px;
-    min-width: 0;
+    min-width: 150px;
 }
 
 .assinanteNome {
-    font-size: 12px;
+    display: inline-block;
     font-weight: var(--peso-semibold, 600);
     color: #1E293B;
-    max-width: 160px;
+    max-width: 220px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-}
-
-.badgeAssinatura {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 8px;
-    border-radius: 999px;
-    font-size: 10.5px;
-    font-weight: var(--peso-semibold, 600);
-    line-height: 1.3;
-}
-
-.badgeAssinaturaAprovada {
-    background-color: #DCFCE7;
-    color: #15803D;
-    border: 1px solid #BBF7D0;
-}
-
-.badgeAssinaturaReprovada {
-    background-color: #FEE2E2;
-    color: #B91C1C;
-    border: 1px solid #FCA5A5;
+    vertical-align: middle;
 }
 
 .celulaRelatorio {

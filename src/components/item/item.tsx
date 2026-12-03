@@ -63,6 +63,22 @@ const formatarCampoTexto = (
   return String(valor);
 };
 
+const formatarAssinanteDod = (
+  avaliacaoDod: HistoricoExecucao["avaliacaoDod"]
+): string => {
+  const avaliadoPor = avaliacaoDod?.avaliadoPor;
+  if (!avaliadoPor) return "";
+
+  const textoExplicito = avaliadoPor.assinandoComoTexto?.trim();
+  if (textoExplicito) return textoExplicito;
+
+  const nome = avaliadoPor.nome?.trim();
+  const cargo = avaliadoPor.cargo?.trim();
+  if (nome && cargo) return `${nome} - ${cargo}`;
+
+  return nome || cargo || "";
+};
+
 const formatarProjetoUsuario = (usuario: Usuario): string => {
   if (usuario.projeto !== undefined && usuario.projeto !== null) {
     if (typeof usuario.projeto === "number") {
@@ -112,10 +128,7 @@ const Item = ({
     const avaliacaoDod = itemHistorico.avaliacaoDod ?? null;
     const assinaturaImagem =
       avaliacaoDod?.assinaturaBase64 || itemHistorico.assinaturaQaBase64 || null;
-    const nomeAssinante =
-      avaliacaoDod?.avaliadoPor?.assinandoComoTexto ||
-      avaliacaoDod?.avaliadoPor?.nome ||
-      "";
+    const nomeAssinante = formatarAssinanteDod(avaliacaoDod);
     const decisaoDod =
       avaliacaoDod?.decisao || itemHistorico.statusDod || "PENDENTE";
     const estaAssinado = Boolean(
@@ -124,6 +137,7 @@ const Item = ({
         /^(aprovado_por_qa|reprovado_por_qa)$/i.test(decisaoDod.trim())
     );
     const ehReprovadoDod = /reprovado/i.test(decisaoDod);
+    const rotuloDecisaoDod = ehReprovadoDod ? "Reprovado QA" : "Aprovado QA";
 
     const navegarDetalhe = () => {
       onClick?.();
@@ -212,36 +226,16 @@ const Item = ({
 
         <td className={styles.celulaAssinatura}>
           {estaAssinado ? (
-            <div
-              className={styles.assinaturaResumo}
+            <span
+              className={styles.assinanteNome}
               title={
                 avaliacaoDod?.assinadoEmFormatado
-                  ? `${nomeAssinante} • ${avaliacaoDod.assinadoEmFormatado}`
-                  : nomeAssinante || decisaoDod
+                  ? `${nomeAssinante || rotuloDecisaoDod} • ${rotuloDecisaoDod} • ${avaliacaoDod.assinadoEmFormatado}`
+                  : `${nomeAssinante || rotuloDecisaoDod} • ${rotuloDecisaoDod}`
               }
             >
-              {assinaturaImagem && (
-                <img
-                  src={assinaturaImagem}
-                  alt={`Assinatura de ${nomeAssinante || "QA"}`}
-                  className={styles.assinaturaMiniatura}
-                />
-              )}
-              <div className={styles.assinaturaTextos}>
-                <span className={styles.assinanteNome}>
-                  {nomeAssinante || "Assinado"}
-                </span>
-                <span
-                  className={`${styles.badgeAssinatura} ${
-                    ehReprovadoDod
-                      ? styles.badgeAssinaturaReprovada
-                      : styles.badgeAssinaturaAprovada
-                  }`}
-                >
-                  {ehReprovadoDod ? "Reprovado QA" : "Aprovado QA"}
-                </span>
-              </div>
-            </div>
+              {nomeAssinante || "Assinado"}
+            </span>
           ) : (
             <span className={`${styles.badgeStatus} ${styles.badgeEmExecucao}`}>
               Pendente

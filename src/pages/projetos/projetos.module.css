@@ -55,6 +55,18 @@
     max-width: 800px;
 }
 
+.acoesCabecalho {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.containerBotaoSecundario {
+    min-width: 220px;
+    flex-shrink: 0;
+}
+
 .containerBotao {
     min-width: 220px;
     flex-shrink: 0;
@@ -70,8 +82,14 @@
         display: none;
     }
 
+    .acoesCabecalho {
+        flex-direction: column;
+        align-items: stretch;
+        margin-top: 40px;
+    }
+
+    .containerBotaoSecundario,
     .containerBotao {
         width: 100%;
-        margin-top: 40px;
     }
 }

@@ -163,6 +163,46 @@ export interface ResultadoPaginadoProjetos {
   totalPaginas: number;
 }
 
+/**
+ * Extrai mensagem de erro legível retornada pelos endpoints de Projeto.
+ */
+export function extrairMensagemErroProjeto(
+  erro: unknown,
+  fallback: string
+): string {
+  if (typeof erro === "object" && erro !== null && "response" in erro) {
+    const resposta = (
+      erro as {
+        response?: {
+          data?: { mensagem?: string; message?: string; title?: string } | string;
+        };
+      }
+    ).response;
+
+    const dados = resposta?.data;
+    if (typeof dados === "string" && dados.trim()) {
+      return dados.trim();
+    }
+    if (dados && typeof dados === "object") {
+      if (typeof dados.mensagem === "string" && dados.mensagem.trim()) {
+        return dados.mensagem.trim();
+      }
+      if (typeof dados.message === "string" && dados.message.trim()) {
+        return dados.message.trim();
+      }
+      if (typeof dados.title === "string" && dados.title.trim()) {
+        return dados.title.trim();
+      }
+    }
+  }
+
+  if (erro instanceof Error && erro.message.trim()) {
+    return erro.message.trim();
+  }
+
+  return fallback;
+}
+
 export const ProjetoService = {
   async listar(filtros?: FiltrosProjeto): Promise<ResultadoPaginadoProjetos> {
     const query = montarQueryProjetos(filtros);
@@ -210,6 +250,22 @@ export const ProjetoService = {
     };
 
     const resposta = await api.post<Projeto>("Projeto", payload);
+
+    return resposta.data;
+  },
+
+  async adicionarUsuario(
+    projetoId: number,
+    usuarioId: string
+  ): Promise<Projeto> {
+    const usuarioIdLimpo = usuarioId.trim();
+    if (!Number.isInteger(projetoId) || projetoId <= 0 || !usuarioIdLimpo) {
+      throw new Error("Informe um projeto e um usuário válidos.");
+    }
+
+    const resposta = await api.post<Projeto>(
+      `Projeto/${projetoId}/usuarios/${encodeURIComponent(usuarioIdLimpo)}`
+    );
 
     return resposta.data;
   },
