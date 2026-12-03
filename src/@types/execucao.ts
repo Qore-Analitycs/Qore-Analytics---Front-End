@@ -1,3 +1,5 @@
+import type { AvaliacaoDodDto } from "@/@types/playwright";
+
 export type Execucao = IExecucaoData[]
 
 export interface IExecucaoData {
@@ -11,6 +13,7 @@ export interface IExecucaoData {
     impacto: string
     statusTeste: string
     statusBadge: string
+    statusDod?: string
     totalPassos: number
     passosAprovados: number
     passosFalhos: number
@@ -21,6 +24,8 @@ export interface IExecucaoData {
     executadoPorCargo: string
     executadoPorEmail: string
     executadoPorResumo: string
+    avaliacaoDod?: AvaliacaoDodDto | null
+    assinaturaQaBase64?: string | null
     iniciadoEm: string
     finalizadoEm: string
     dataExecucao: string

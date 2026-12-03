@@ -1,3 +1,5 @@
+import type { AvaliacaoDodDto } from "@/@types/playwright";
+
 export interface ExecucaoDetalhe {
     execucaoId: number
     planoTesteId: number
@@ -11,10 +13,10 @@ export interface ExecucaoDetalhe {
     conformidadePercentual: number
     focoTeste: string
     impacto: string
-    arquivosAlterados: any[]
+    arquivosAlterados: string[]
     preCondicoes: string[]
     criteriosMinimosAceitacao: string[]
-    matrizRastreabilidade: any[]
+    matrizRastreabilidade: unknown[]
     commitInfo: CommitInfo
     iniciadoEm: string
     finalizadoEm: string
@@ -28,7 +30,7 @@ export interface ExecucaoDetalhe {
     liveUrl: string
     resumoExecucao: string
     executadoPor: ExecutadoPor
-    avaliacaoDod: any
+    avaliacaoDod: AvaliacaoDodDto | null
     logs: string[]
     passos: Passo[]
 }
@@ -56,9 +58,9 @@ export interface Passo {
     codigo: string
     titulo: string
     tipo: string
-    acao: any
-    alvo: any
-    dadosTeste: any
+    acao: string | null
+    alvo: string | null
+    dadosTeste: string | Record<string, unknown> | null
     descricao: string
     resultadoEsperado: string
     criterioMinimo: boolean

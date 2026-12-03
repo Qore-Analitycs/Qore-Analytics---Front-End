@@ -15,7 +15,6 @@ export type FiltroVariante = "padrao" | "usuarios" | "projetos" | "empresas";
 export type DadosFiltro = {
     busca: string;
     projeto?: string;
-    tipo?: string;
     status: string;
     periodo?: string;
     responsavel?: string;
@@ -32,7 +31,6 @@ export type FiltroPesquisaPadraoProps = FiltroPesquisaBaseProps & {
     variant?: never;
     context?: never;
     opcoesProjeto?: OpcaoSelect[];
-    opcoesTipo?: OpcaoSelect[];
     opcoesPeriodo?: OpcaoSelect[];
     opcoesResponsavel?: OpcaoSelect[];
     onBuscar?: (filtros: DadosFiltro) => void;
@@ -100,12 +98,6 @@ const OPCOES_PROJETO_PADRAO: OpcaoSelect[] = [
     { valor: "todos", texto: "Todos os Projetos" },
 ];
 
-const OPCOES_TIPO_PADRAO: OpcaoSelect[] = [
-    { valor: "todos", texto: "Todos os Tipos" },
-    { valor: "web", texto: "Web" },
-    { valor: "api", texto: "API" },
-];
-
 const OPCOES_STATUS_PADRAO: OpcaoSelect[] = [
     { valor: "todos", texto: "Todos os status" },
     { valor: "ativo", texto: "Ativo" },
@@ -170,10 +162,6 @@ const FiltroPesquisa = (props: FiltroPesquisaProps) => {
         !ehVarianteProjetos && !ehVarianteEmpresas
             ? props.opcoesProjeto ?? OPCOES_PROJETO_PADRAO
             : OPCOES_PROJETO_PADRAO;
-    const opcoesTipo =
-        !ehVarianteProjetos && !ehVarianteEmpresas && !ehVarianteUsuarios
-            ? props.opcoesTipo ?? OPCOES_TIPO_PADRAO
-            : OPCOES_TIPO_PADRAO;
     const opcoesPeriodo =
         !ehVarianteProjetos && !ehVarianteEmpresas && !ehVarianteUsuarios
             ? props.opcoesPeriodo ?? OPCOES_PERIODO_PADRAO
@@ -200,7 +188,6 @@ const FiltroPesquisa = (props: FiltroPesquisaProps) => {
 
     const [busca, setBusca] = useState(buscaProp ?? "");
     const [projeto, setProjeto] = useState("");
-    const [tipo, setTipo] = useState("");
     const [status, setStatus] = useState(statusProp ?? "");
     const [periodo, setPeriodo] = useState("");
     const [responsavel, setResponsavel] = useState("");
@@ -291,7 +278,6 @@ const FiltroPesquisa = (props: FiltroPesquisaProps) => {
             props.onBuscar({
                 busca: buscaAtual,
                 projeto,
-                tipo,
                 status: statusAtual,
                 periodo,
                 responsavel,
@@ -391,7 +377,7 @@ const FiltroPesquisa = (props: FiltroPesquisaProps) => {
                     </>
                 ) : (
                     <>
-                        {/* Variante 1 (Padrão / Histórico): PROJETO + TIPO + STATUS + PERIODO + RESPONSAVEL */}
+                        {/* Variante 1 (Padrão / Histórico): PROJETO + STATUS + PERIODO + RESPONSAVEL */}
                         <div className={styles.campo}>
                             <Select
                                 label="PROJETO"
@@ -403,23 +389,12 @@ const FiltroPesquisa = (props: FiltroPesquisaProps) => {
                             />
                         </div>
 
-                        <div className={styles.campo}>
-                            <Select
-                                label="TIPO"
-                                placeholder="Todos os Tipos"
-                                opcoes={opcoesTipo}
-                                valor={tipo}
-                                tamanho={tamanho}
-                                onChange={(valor) => setTipo(valor)}
-                            />
-                        </div>
-
                         {renderSelectStatus()}
 
                         <div className={styles.campo}>
                             <Select
                                 label="PERIODO"
-                                placeholder="Últimos 30 dias"
+                                placeholder="Todo o período"
                                 opcoes={opcoesPeriodo}
                                 valor={periodo}
                                 tamanho={tamanho}

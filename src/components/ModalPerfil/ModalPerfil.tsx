@@ -38,30 +38,35 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
   const [erros, setErros] = useState<Record<string, string>>({});
   const [carregando, setCarregando] = useState(false);
 
-  // Buscar dados do usuário logado
-  async function getMe() {
-    try {
-      setCarregando(true);
-
-      const dados = await UsuarioService.getMe();
-
-      setUsuarioId(dados.id || dados.Id || "");
-      setNome(dados.nome || dados.Nome || "");
-      setEmail(dados.email || dados.Email || "");
-      setCargo(dados.cargo || dados.Cargo || "");
-      setPathFoto(dados.pathFoto || dados.PathFoto || null);
-    } catch (error) {
-      console.error(error);
-    } finally {
-      setCarregando(false);
-    }
-  }
-
   // Buscar dados quando abrir o modal
   useEffect(() => {
-    if (aberto) {
-      getMe();
+    if (!aberto) return;
+    let ativo = true;
+
+    async function carregarPerfil() {
+      try {
+        const dados = await UsuarioService.getMe();
+        if (!ativo) return;
+
+        setUsuarioId(dados.id || dados.Id || "");
+        setNome(dados.nome || dados.Nome || "");
+        setEmail(dados.email || dados.Email || "");
+        setCargo(dados.cargo || dados.Cargo || "");
+        setPathFoto(dados.pathFoto || dados.PathFoto || null);
+      } catch (error) {
+        console.error(error);
+      } finally {
+        if (ativo) {
+          setCarregando(false);
+        }
+      }
     }
+
+    void carregarPerfil();
+
+    return () => {
+      ativo = false;
+    };
   }, [aberto]);
 
   // Logout

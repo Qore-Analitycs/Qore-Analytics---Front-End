@@ -1,3 +1,4 @@
+import type { AvaliacaoDodDto } from "@/@types/playwright";
 import type {
   FiltrosHistorico,
   FiltrosHistoricoFormulario,
@@ -6,9 +7,6 @@ import type {
   RespostaListaHistorico,
 } from "@/@types/historico";
 import { api } from "@/services/api";
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const VALORES_IGNORADOS_FILTRO = new Set([
   "",
@@ -59,17 +57,6 @@ const parseProjetoId = (valor?: string | number): number | undefined => {
   return Number.isInteger(numero) && numero > 0 ? numero : undefined;
 };
 
-const parseUsuarioId = (valor?: string): string | undefined => {
-  if (typeof valor !== "string") return undefined;
-
-  const limpo = valor.trim();
-  if (!limpo || VALORES_IGNORADOS_FILTRO.has(limpo.toLowerCase())) {
-    return undefined;
-  }
-
-  return UUID_REGEX.test(limpo) ? limpo : undefined;
-};
-
 /**
  * Converte os valores em string coletados pelo FiltroPesquisa (variante histórico)
  * para os query params aceitos por GET /api/Playwright/historico.
@@ -78,24 +65,31 @@ export function converterFiltrosHistoricoParaApi(
   filtros: FiltrosHistoricoFormulario
 ): FiltrosHistorico {
   const projetoId = parseProjetoId(filtros.projeto);
-  const usuarioId = parseUsuarioId(filtros.responsavel);
 
   return {
     ...(projetoId !== undefined ? { projetoId } : {}),
-    ...(usuarioId !== undefined ? { usuarioId } : {}),
   };
 }
 
 /**
- * Extrai os filtros complementares (busca textual, tipo, status e período)
+ * Extrai os filtros complementares (busca textual, projeto, responsável, status e período)
  * coletados pelo FiltroPesquisa.
  */
 export function extrairFiltrosLocaisHistorico(
   filtros: FiltrosHistoricoFormulario
 ): FiltrosHistoricoLocais {
+  const projetoId = parseProjetoId(filtros.projeto);
+  const responsavelLimpo = filtros.responsavel?.trim();
+  const responsavelValido =
+    responsavelLimpo &&
+    !VALORES_IGNORADOS_FILTRO.has(normalizarTexto(responsavelLimpo))
+      ? responsavelLimpo
+      : undefined;
+
   return {
     busca: filtros.busca?.trim() || undefined,
-    tipo: filtros.tipo?.trim() || undefined,
+    projetoId,
+    responsavel: responsavelValido,
     status: filtros.status?.trim() || undefined,
     periodo: filtros.periodo?.trim() || undefined,
   };
@@ -115,11 +109,6 @@ export function montarQueryHistorico(
   const projetoId = parseProjetoId(filtros.projetoId);
   if (projetoId !== undefined) {
     query.projetoId = projetoId;
-  }
-
-  const usuarioId = parseUsuarioId(filtros.usuarioId);
-  if (usuarioId !== undefined) {
-    query.usuarioId = usuarioId;
   }
 
   return query;
@@ -215,13 +204,16 @@ export function filtrarHistoricoLocalmente(
   if (!filtros) return itens;
 
   const termo = normalizarTexto(filtros.busca);
-  const tipoFiltro = normalizarTexto(filtros.tipo);
+  const projetoIdFiltro = filtros.projetoId;
+  const responsavelFiltro = filtros.responsavel?.trim() ?? "";
+  const responsavelNorm = normalizarTexto(responsavelFiltro);
   const statusFiltro = normalizarTexto(filtros.status);
   const periodoFiltro = normalizarTexto(filtros.periodo);
 
   if (
     !termo &&
-    (!tipoFiltro || VALORES_IGNORADOS_FILTRO.has(tipoFiltro)) &&
+    projetoIdFiltro === undefined &&
+    (!responsavelNorm || VALORES_IGNORADOS_FILTRO.has(responsavelNorm)) &&
     (!statusFiltro || VALORES_IGNORADOS_FILTRO.has(statusFiltro)) &&
     (!periodoFiltro || VALORES_IGNORADOS_FILTRO.has(periodoFiltro))
   ) {
@@ -246,6 +238,8 @@ export function filtrarHistoricoLocalmente(
         item.executadoPorNome,
         item.executadoPorResumo,
         item.executadoPorEmail,
+        item.avaliacaoDod?.avaliadoPor?.nome ?? "",
+        item.avaliacaoDod?.avaliadoPor?.assinandoComoTexto ?? "",
       ];
       const correspondeBusca = camposBusca.some((campo) =>
         normalizarTexto(campo).includes(termo)
@@ -253,9 +247,21 @@ export function filtrarHistoricoLocalmente(
       if (!correspondeBusca) return false;
     }
 
-    if (tipoFiltro && !VALORES_IGNORADOS_FILTRO.has(tipoFiltro)) {
-      const focoNorm = normalizarTexto(item.focoTeste);
-      if (!focoNorm.includes(tipoFiltro)) return false;
+    if (projetoIdFiltro !== undefined && Number(item.projetoId) !== projetoIdFiltro) {
+      return false;
+    }
+
+    if (responsavelNorm && !VALORES_IGNORADOS_FILTRO.has(responsavelNorm)) {
+      const idResponsavel = normalizarTexto(item.executadoPorId);
+      const nomeResponsavel = normalizarTexto(item.executadoPorNome);
+      const resumoResponsavel = normalizarTexto(item.executadoPorResumo);
+
+      const correspondeResponsavel =
+        idResponsavel === responsavelNorm ||
+        nomeResponsavel.includes(responsavelNorm) ||
+        resumoResponsavel.includes(responsavelNorm);
+
+      if (!correspondeResponsavel) return false;
     }
 
     if (statusFiltro && !VALORES_IGNORADOS_FILTRO.has(statusFiltro)) {
@@ -296,20 +302,67 @@ export function filtrarHistoricoLocalmente(
   });
 }
 
+interface ExecucaoResumoAssinatura {
+  execucaoId: number;
+  statusDod?: string;
+  avaliacaoDod?: AvaliacaoDodDto | null;
+}
+
+interface RespostaExecucoesPaginada {
+  itens?: ExecucaoResumoAssinatura[];
+}
+
+const extrairItensExecucoes = (
+  data: ExecucaoResumoAssinatura[] | RespostaExecucoesPaginada | undefined
+): ExecucaoResumoAssinatura[] => {
+  if (Array.isArray(data)) return data;
+  return Array.isArray(data?.itens) ? data.itens : [];
+};
+
 export const HistoricoService = {
   async listar(filtros?: FiltrosHistorico): Promise<HistoricoExecucao[]> {
     const query = montarQueryHistorico(filtros);
     const config =
       Object.keys(query).length > 0 ? { params: query } : undefined;
 
-    const resposta = await api.get<
-      HistoricoExecucao[] | RespostaListaHistorico
-    >("Playwright/historico", config);
+    const [respostaHistorico, respostaExecucoes] = await Promise.all([
+      api.get<HistoricoExecucao[] | RespostaListaHistorico>(
+        "Playwright/historico",
+        config
+      ),
+      api
+        .get<ExecucaoResumoAssinatura[] | RespostaExecucoesPaginada>(
+          "Playwright/execucoes",
+          { params: { ...query, pagina: 1, tamanhoPagina: 100 } }
+        )
+        .catch(() => null),
+    ]);
 
-    if (Array.isArray(resposta.data)) {
-      return resposta.data;
-    }
+    const itensHistorico = Array.isArray(respostaHistorico.data)
+      ? respostaHistorico.data
+      : Array.isArray(respostaHistorico.data?.itens)
+        ? respostaHistorico.data.itens
+        : [];
 
-    return Array.isArray(resposta.data?.itens) ? resposta.data.itens : [];
+    const mapaAssinaturas = new Map<number, ExecucaoResumoAssinatura>();
+    extrairItensExecucoes(respostaExecucoes?.data).forEach((exec) => {
+      if (exec.execucaoId) {
+        mapaAssinaturas.set(exec.execucaoId, exec);
+      }
+    });
+
+    return itensHistorico.map((item) => {
+      const resumo = mapaAssinaturas.get(Number(item.execucaoId));
+      if (!resumo) return item;
+
+      const avaliacao = item.avaliacaoDod ?? resumo.avaliacaoDod ?? null;
+      return {
+        ...item,
+        statusDod: item.statusDod || resumo.statusDod,
+        avaliacaoDod: avaliacao,
+        assinaturaQaBase64:
+          item.assinaturaQaBase64 ?? avaliacao?.assinaturaBase64 ?? null,
+      };
+    });
   },
 };

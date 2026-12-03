@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Head from "next/head";
+import { useRouter } from "next/router";
 import type { Usuario } from "@/@types/usuario";
 import AppLayout from "@/components/layout/AppLayout";
 import Botao from "@/components/botao/botao";
@@ -17,12 +18,6 @@ import {
 import { UsuarioService } from "@/services/usuarioService";
 import styles from "./historicoTeste.module.css";
 
-const OPCOES_TIPO_BASE: OpcaoSelect[] = [
-  { valor: "todos", texto: "Todos os Tipos" },
-  { valor: "web", texto: "Web" },
-  { valor: "api", texto: "API" },
-];
-
 const OPCOES_STATUS_HISTORICO: OpcaoSelect[] = [
   { valor: "todos", texto: "Todos os status" },
   { valor: "sucesso", texto: "Sucesso / Aprovado" },
@@ -38,13 +33,13 @@ const OPCOES_PERIODO_HISTORICO: OpcaoSelect[] = [
 ];
 
 export default function HistoricoTeste() {
+  const router = useRouter();
   const {
     historico,
     carregando,
     erro,
     projetosDisponiveis,
     responsaveisDisponiveis,
-    tiposDisponiveis,
     buscarHistorico,
   } = useHistorico();
 
@@ -78,20 +73,6 @@ export default function HistoricoTeste() {
     ],
     [projetosDisponiveis],
   );
-
-  const opcoesTipo = useMemo<OpcaoSelect[]>(() => {
-    const mapa = new Map<string, string>();
-    OPCOES_TIPO_BASE.forEach((op) => mapa.set(op.valor, op.texto));
-    tiposDisponiveis.forEach((op) => {
-      if (!mapa.has(op.valor)) {
-        mapa.set(op.valor, op.texto);
-      }
-    });
-    return Array.from(mapa.entries()).map(([valor, texto]) => ({
-      valor,
-      texto,
-    }));
-  }, [tiposDisponiveis]);
 
   const opcoesResponsavel = useMemo<OpcaoSelect[]>(() => {
     const mapa = new Map<string, string>();
@@ -135,16 +116,19 @@ export default function HistoricoTeste() {
           </div>
           <div className={styles.botoes}>
             <div className={styles.containerBotao}>
-              <Botao texto="Nova Execução" tamanho="compacto" />
+              <Botao
+                texto="Nova Execução"
+                tamanho="compacto"
+                onPress={() => void router.push("/criacaoDeTeste")}
+              />
             </div>
           </div>
         </header>
 
-        <CardsTestes />
+        <CardsTestes itens={historico} carregando={carregando} />
 
         <FiltroPesquisa
           opcoesProjeto={opcoesProjeto}
-          opcoesTipo={opcoesTipo}
           opcoesStatus={OPCOES_STATUS_HISTORICO}
           opcoesPeriodo={OPCOES_PERIODO_HISTORICO}
           opcoesResponsavel={opcoesResponsavel}

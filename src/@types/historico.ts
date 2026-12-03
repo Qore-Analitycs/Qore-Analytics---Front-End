@@ -1,3 +1,5 @@
+import type { AvaliacaoDodDto } from "@/@types/playwright";
+
 /**
  * Passo individual retornado dentro de uma execução em GET /api/Playwright/historico.
  */
@@ -44,6 +46,7 @@ export interface HistoricoExecucao {
   impacto: string;
   statusTeste: string;
   statusBadge: string;
+  statusDod?: string;
   totalPassos: number;
   passosAprovados: number;
   passosFalhos: number;
@@ -54,6 +57,8 @@ export interface HistoricoExecucao {
   executadoPorCargo: string;
   executadoPorEmail: string;
   executadoPorResumo: string;
+  avaliacaoDod?: AvaliacaoDodDto | null;
+  assinaturaQaBase64?: string | null;
   iniciadoEm: string;
   finalizadoEm: string | null;
   dataExecucao: string;
@@ -80,7 +85,6 @@ export interface FiltrosHistorico {
  */
 export interface FiltrosHistoricoFormulario {
   busca?: string;
-  tipo?: string;
   status?: string;
   periodo?: string;
   responsavel?: string;
@@ -92,7 +96,8 @@ export interface FiltrosHistoricoFormulario {
  */
 export interface FiltrosHistoricoLocais {
   busca?: string;
-  tipo?: string;
+  projetoId?: number;
+  responsavel?: string;
   status?: string;
   periodo?: string;
 }

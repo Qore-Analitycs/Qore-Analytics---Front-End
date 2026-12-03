@@ -180,11 +180,9 @@ export default function SideBar({
     definirExpandida(proximoEstado);
   };
 
-  async function getMe() {
+  const atualizarPerfil = async () => {
     try {
-      setCarregando(true);
       const dados = await UsuarioService.getMe();
-
       setNome(dados.nome || dados.Nome || "");
       setCargo(formatarCargo(dados.cargo || dados.Cargo));
       setPathFoto(dados.pathFoto || dados.PathFoto || null);
@@ -194,10 +192,36 @@ export default function SideBar({
     } finally {
       setCarregando(false);
     }
-  }
+  };
 
   useEffect(() => {
-    getMe();
+    let ativo = true;
+
+    async function carregarPerfil() {
+      try {
+        const dados = await UsuarioService.getMe();
+        if (!ativo) return;
+
+        setNome(dados.nome || dados.Nome || "");
+        setCargo(formatarCargo(dados.cargo || dados.Cargo));
+        setPathFoto(dados.pathFoto || dados.PathFoto || null);
+      } catch (error) {
+        console.error(error);
+        if (ativo) {
+          toast.error("Erro ao carregar os dados do perfil.");
+        }
+      } finally {
+        if (ativo) {
+          setCarregando(false);
+        }
+      }
+    }
+
+    void carregarPerfil();
+
+    return () => {
+      ativo = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -214,8 +238,18 @@ export default function SideBar({
   }, [regraPerfil, router]);
 
   useEffect(() => {
-    fecharMenuMobile();
-  }, [router.pathname]);
+    const handleRouteChange = () => {
+      if (aberto === undefined) {
+        setMenuMobileAbertoInterno(false);
+      }
+      onFechar?.();
+    };
+
+    router.events.on("routeChangeComplete", handleRouteChange);
+    return () => {
+      router.events.off("routeChangeComplete", handleRouteChange);
+    };
+  }, [aberto, onFechar, router.events]);
 
   const itensPermitidos =
     carregando && !cargo
@@ -373,7 +407,7 @@ export default function SideBar({
         aberto={modalAberto}
         onFechar={() => {
           setModalAberto(false);
-          getMe();
+          void atualizarPerfil();
         }}
       />
     </>

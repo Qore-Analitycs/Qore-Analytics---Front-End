@@ -11,7 +11,7 @@ export async function login(email: string, senha: string) {
         const token = response.data.token;
         secureLocalStorage.setItem("Token", token);
     }
-    catch (error: any) {
+    catch {
         throw new Error("Email ou senha inválidos");
     }
 }
@@ -20,7 +20,7 @@ export async function logout() {
     try {
         secureLocalStorage.removeItem("Token");
         toastSucesso("Logout realizado com sucesso!");
-    }catch (error: any) {
+    } catch {
         throw new Error("Erro ao fazer logout");
     }
 }

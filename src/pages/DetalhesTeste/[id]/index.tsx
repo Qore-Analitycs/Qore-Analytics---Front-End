@@ -1,6 +1,8 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import Head from "next/head";
+import { ShieldCheck } from "lucide-react";
 import AppLayout from "@/components/layout/AppLayout";
+import Botao from "@/components/botao/botao";
 import VideoSessionPlayer, {
     MARCADORES_SESSAO_PADRAO,
     MarcadorEventoSessao,
@@ -9,10 +11,12 @@ import ValidationTable from "@/components/documentoGerado/ValidationTable/Valida
 import { PassoValidacao } from "@/components/documentoGerado/types";
 import TestResult from "@/components/testResult/testResult";
 import { DadosResultadoTeste, ResultadoPasso } from "@/components/testResult/types";
+import ModalAssinatura from "@/components/modalAssinatura/ModalAssinatura";
 import styles from "./detalhesTeste.module.css";
 import { useRouter } from "next/router";
 import useDetalhesTeste from "@/hooks/useDetalhesTeste";
 import type { Passo } from "@/@types/execucaoDetalhe";
+import type { AvaliacaoDodDto } from "@/@types/playwright";
 
 const STATUS_APROVADO = ["PASSOU", "APROVADO", "PASSED", "SUCESSO"];
 
@@ -94,7 +98,34 @@ export default function DetalhesTestePage({
     const rawId = router.query.id;
     const id = Array.isArray(rawId) ? rawId[0] ?? "" : rawId ?? "";
 
-    const { testes, urlVideo } = useDetalhesTeste(router.isReady ? id : "");
+    const { testes, setTestes, urlVideo } = useDetalhesTeste(router.isReady ? id : "");
+    const [modalAssinarAberto, setModalAssinarAberto] = useState(false);
+
+    const execucaoIdNumerico = useMemo(() => {
+        if (testes?.execucaoId) return testes.execucaoId;
+        const parsed = Number(id.replace(/^#+/, "").trim());
+        return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
+    }, [id, testes?.execucaoId]);
+
+    const avaliacaoDod = testes?.avaliacaoDod ?? null;
+    const estaAssinado = Boolean(
+        avaliacaoDod ||
+            /^(aprovado_por_qa|reprovado_por_qa)$/i.test(
+                (testes?.statusDod ?? "").trim()
+            )
+    );
+
+    const handleAssinado = (avaliacao: AvaliacaoDodDto) => {
+        setTestes((prev) =>
+            prev
+                ? {
+                    ...prev,
+                    avaliacaoDod: avaliacao,
+                    statusDod: avaliacao.decisao,
+                }
+                : prev
+        );
+    };
 
     const passosValidacao = (testes?.passos ?? []).map((passo) => ({
         id: String(passo.id),
@@ -170,7 +201,87 @@ export default function DetalhesTestePage({
 
                 {/* 4. Resultado do Teste (Modo Leitura com indicador Taxa de Aderência) */}
                 {componenteResultad}
+
+                {/* 5. Assinatura DoD ou Botão Assinar Teste no final da página */}
+                {testes && (
+                    estaAssinado ? (
+                        <section
+                            className={`${styles.bannerAssinatura} ${
+                                avaliacaoDod?.decisao === "REPROVADO_POR_QA"
+                                    ? styles.bannerReprovado
+                                    : styles.bannerAprovado
+                            }`}
+                            aria-label="Assinatura digital DoD"
+                        >
+                            <div className={styles.bannerAssinaturaEsquerda}>
+                                <ShieldCheck size={22} aria-hidden="true" />
+                                <div>
+                                    <p className={styles.bannerTitulo}>
+                                        Documento Assinado ({avaliacaoDod?.decisao || testes.statusDod})
+                                    </p>
+                                    {avaliacaoDod && (
+                                        <>
+                                            <p className={styles.bannerDetalhes}>
+                                                {avaliacaoDod.avaliadoPor?.assinandoComoTexto ||
+                                                    avaliacaoDod.avaliadoPor?.nome ||
+                                                    "Avaliador QA"}{" "}
+                                                • {avaliacaoDod.assinadoEmFormatado} • Hash:{" "}
+                                                <code>{avaliacaoDod.hashAssinatura.slice(0, 16)}...</code>
+                                            </p>
+                                            {avaliacaoDod.justificativaTecnica && (
+                                                <p className={styles.bannerJustificativa}>
+                                                    {avaliacaoDod.justificativaTecnica}
+                                                </p>
+                                            )}
+                                        </>
+                                    )}
+                                </div>
+                            </div>
+
+                            {avaliacaoDod?.assinaturaBase64 && (
+                                <img
+                                    src={avaliacaoDod.assinaturaBase64}
+                                    alt="Assinatura digital registrada"
+                                    className={styles.bannerImagemAssinatura}
+                                />
+                            )}
+                        </section>
+                    ) : (
+                        <section
+                            className={styles.secaoAssinarFinal}
+                            aria-label="Assinar documento do teste"
+                        >
+                            <div className={styles.secaoAssinarTextos}>
+                                <h2 className={styles.secaoAssinarTitulo}>
+                                    Homologação Digital (DoD) Pendente
+                                </h2>
+                                <p className={styles.secaoAssinarDescricao}>
+                                    Este documento ainda não foi assinado. Revise as evidências acima e registre sua assinatura como QA ou ADMIN.
+                                </p>
+                            </div>
+
+                            <div className={styles.secaoAssinarBotao}>
+                                <Botao
+                                    type="button"
+                                    texto="Assinar Teste"
+                                    variante="laranja"
+                                    tamanho="compacto"
+                                    onPress={() => setModalAssinarAberto(true)}
+                                />
+                            </div>
+                        </section>
+                    )
+                )}
             </AppLayout>
+
+            <ModalAssinatura
+                isOpen={modalAssinarAberto}
+                onClose={() => setModalAssinarAberto(false)}
+                execucaoId={execucaoIdNumerico}
+                tituloDocumento={testes?.titulo || tituloTeste}
+                redirecionarParaHistorico={false}
+                onAssinado={handleAssinado}
+            />
         </>
     );
 }

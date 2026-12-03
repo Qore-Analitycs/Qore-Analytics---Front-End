@@ -32,9 +32,6 @@ export default function ModalCriarProjetoConteudo({
   useEffect(() => {
     if (!aberto) {
       delete document.body.dataset.modalAberto;
-      setNomeProjeto("");
-      setEmpresaSelecionada(undefined);
-      setTentouEnviar(false);
       return;
     }
 
@@ -42,6 +39,9 @@ export default function ModalCriarProjetoConteudo({
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !enviando) {
+        setNomeProjeto("");
+        setEmpresaSelecionada(undefined);
+        setTentouEnviar(false);
         onFechar();
       }
     }

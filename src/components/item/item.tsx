@@ -1,4 +1,6 @@
+import { useState, type MouseEvent } from "react";
 import { useRouter } from "next/router";
+import { Download } from "lucide-react";
 import styles from "./item.module.css";
 import type { Usuario } from "@/@types/usuario";
 import type { Projeto } from "@/@types/projeto";
@@ -10,6 +12,11 @@ import {
   resolverStatusHistorico,
   type CategoriaStatusHistorico,
 } from "@/services/historicoService";
+import {
+  extrairMensagemErroPlaywright,
+  PlaywrightService,
+} from "@/services/playwrightService";
+import { toastErro, toastSucesso } from "@/utils/toast";
 
 type PageType =
   | "historicoTestes"
@@ -82,6 +89,7 @@ const Item = ({
   onClick,
 }: ItemProps) => {
   const router = useRouter();
+  const [baixandoRelatorio, setBaixandoRelatorio] = useState(false);
 
   if (page === "historicoTestes" && itemHistorico) {
     const idExecucao =
@@ -89,6 +97,9 @@ const Item = ({
         itemHistorico.execucaoId !== null
         ? String(itemHistorico.execucaoId).trim()
         : "";
+    const idExecucaoNumerico = Number(idExecucao);
+    const podeBaixarRelatorio =
+      Number.isInteger(idExecucaoNumerico) && idExecucaoNumerico > 0;
     const podeNavegar = idExecucao.length > 0;
 
     const categoriaStatus = resolverStatusHistorico(
@@ -98,10 +109,59 @@ const Item = ({
     const classeBadgeHistorico =
       MAPA_CLASSES_STATUS[categoriaStatus] || styles.badgeEmExecucao;
 
+    const avaliacaoDod = itemHistorico.avaliacaoDod ?? null;
+    const assinaturaImagem =
+      avaliacaoDod?.assinaturaBase64 || itemHistorico.assinaturaQaBase64 || null;
+    const nomeAssinante =
+      avaliacaoDod?.avaliadoPor?.assinandoComoTexto ||
+      avaliacaoDod?.avaliadoPor?.nome ||
+      "";
+    const decisaoDod =
+      avaliacaoDod?.decisao || itemHistorico.statusDod || "PENDENTE";
+    const estaAssinado = Boolean(
+      avaliacaoDod ||
+        assinaturaImagem ||
+        /^(aprovado_por_qa|reprovado_por_qa)$/i.test(decisaoDod.trim())
+    );
+    const ehReprovadoDod = /reprovado/i.test(decisaoDod);
+
     const navegarDetalhe = () => {
       onClick?.();
       if (!podeNavegar) return;
       void router.push(`/DetalhesTeste/${encodeURIComponent(idExecucao)}`);
+    };
+
+    const handleBaixarRelatorio = async (
+      event: MouseEvent<HTMLButtonElement>
+    ) => {
+      event.stopPropagation();
+      if (!podeBaixarRelatorio || baixandoRelatorio) return;
+
+      setBaixandoRelatorio(true);
+      try {
+        const blob = await PlaywrightService.exportarRelatorioHtml(
+          idExecucaoNumerico,
+          true
+        );
+        const urlBlob = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = urlBlob;
+        link.download = `relatorio-execucao-${idExecucaoNumerico}.html`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(urlBlob);
+        toastSucesso(`Relatório da execução #${idExecucaoNumerico} baixado!`);
+      } catch (error) {
+        toastErro(
+          extrairMensagemErroPlaywright(
+            error,
+            "Não foi possível baixar o relatório desta execução."
+          )
+        );
+      } finally {
+        setBaixandoRelatorio(false);
+      }
     };
 
     return (
@@ -110,6 +170,7 @@ const Item = ({
         onKeyDown={
           podeNavegar
             ? (event) => {
+              if (event.target !== event.currentTarget) return;
               if (event.key === "Enter" || event.key === " ") {
                 event.preventDefault();
                 navegarDetalhe();
@@ -147,6 +208,65 @@ const Item = ({
           <span className={`${styles.badgeStatus} ${classeBadgeHistorico}`}>
             {itemHistorico.statusTeste || categoriaStatus}
           </span>
+        </td>
+
+        <td className={styles.celulaAssinatura}>
+          {estaAssinado ? (
+            <div
+              className={styles.assinaturaResumo}
+              title={
+                avaliacaoDod?.assinadoEmFormatado
+                  ? `${nomeAssinante} • ${avaliacaoDod.assinadoEmFormatado}`
+                  : nomeAssinante || decisaoDod
+              }
+            >
+              {assinaturaImagem && (
+                <img
+                  src={assinaturaImagem}
+                  alt={`Assinatura de ${nomeAssinante || "QA"}`}
+                  className={styles.assinaturaMiniatura}
+                />
+              )}
+              <div className={styles.assinaturaTextos}>
+                <span className={styles.assinanteNome}>
+                  {nomeAssinante || "Assinado"}
+                </span>
+                <span
+                  className={`${styles.badgeAssinatura} ${
+                    ehReprovadoDod
+                      ? styles.badgeAssinaturaReprovada
+                      : styles.badgeAssinaturaAprovada
+                  }`}
+                >
+                  {ehReprovadoDod ? "Reprovado QA" : "Aprovado QA"}
+                </span>
+              </div>
+            </div>
+          ) : (
+            <span className={`${styles.badgeStatus} ${styles.badgeEmExecucao}`}>
+              Pendente
+            </span>
+          )}
+        </td>
+
+        <td
+          className={styles.celulaRelatorio}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button
+            type="button"
+            className={styles.btnBaixarRelatorio}
+            disabled={!podeBaixarRelatorio || baixandoRelatorio}
+            onClick={(e) => void handleBaixarRelatorio(e)}
+            title={
+              podeBaixarRelatorio
+                ? `Baixar relatório HTML da execução #${idExecucao}`
+                : "Relatório indisponível"
+            }
+          >
+            <Download size={14} aria-hidden="true" />
+            <span>{baixandoRelatorio ? "Baixando..." : "Relatório"}</span>
+          </button>
         </td>
       </tr>
     );

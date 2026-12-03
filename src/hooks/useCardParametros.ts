@@ -11,21 +11,31 @@ export function useCardParametros() {
 
     const [carregando, setCarregando] = useState(true);
 
-    async function listarTotal() {
-        try {
-            const resposta = await CardParametrosService.listar();
-
-            setDados(resposta);
-
-        } catch (error) {
-            toastErro("Erro ao carregar métricas");
-        } finally {
-            setCarregando(false);
-        }
-    }
-
     useEffect(() => {
-        listarTotal();
+        let ativo = true;
+
+        async function listarTotal() {
+            try {
+                const resposta = await CardParametrosService.listar();
+                if (ativo) {
+                    setDados(resposta);
+                }
+            } catch {
+                if (ativo) {
+                    toastErro("Erro ao carregar métricas");
+                }
+            } finally {
+                if (ativo) {
+                    setCarregando(false);
+                }
+            }
+        }
+
+        void listarTotal();
+
+        return () => {
+            ativo = false;
+        };
     }, []);
 
     const buscarQuantidade = (nomeCargo: string) => {

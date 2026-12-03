@@ -143,14 +143,16 @@ export default function Lista({
                   <th>Responsável</th>
                   <th>Data</th>
                   <th>Status</th>
+                  <th>Assinatura DoD</th>
+                  <th>Relatório</th>
                 </tr>
               </thead>
               <tbody>
                 {isCarregandoHistorico && listaHistoricoExibida.length === 0
-                  ? renderLinhaEstado(6, "Carregando histórico de testes...")
+                  ? renderLinhaEstado(8, "Carregando histórico de testes...")
                   : listaHistoricoExibida.length === 0
                     ? renderLinhaEstado(
-                        6,
+                        8,
                         mensagemErroHistorico ??
                           "Nenhuma execução encontrada para os filtros aplicados."
                       )
