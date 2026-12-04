@@ -183,6 +183,14 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
         }
       );
 
+      if (novaSenha && novaSenha.trim().length < 8) {
+        setErros((prev) => ({
+          ...prev,
+          novaSenha: "A nova senha deve ter no mínimo 8 caracteres",
+        }));
+        return;
+      }
+
       if (!usuarioId) {
         toast.error("Não foi possível identificar o usuário.");
         return;
@@ -216,6 +224,10 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
             novosErros[item.path] = item.message;
           }
         });
+
+        if (novaSenha && novaSenha.trim().length < 8 && !novosErros.novaSenha) {
+          novosErros.novaSenha = "A nova senha deve ter no mínimo 8 caracteres";
+        }
 
         setErros(novosErros);
       }
@@ -411,7 +423,7 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
                 <Input
                   label="Nova senha"
                   tamanho="compacto"
-                  placeholder="Nova senha"
+                  placeholder="Digite sua senha"
                   icone={faLock}
                   type={mostrarSenhas ? "text" : "password"}
                   value={novaSenha}

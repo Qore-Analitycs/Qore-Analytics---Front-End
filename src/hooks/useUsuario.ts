@@ -164,23 +164,22 @@ export function useUsuario(opcoes?: UseUsuarioOptions | boolean) {
     }
   }, []);
 
-  const cadastrarU = useCallback(async (dados: CriarUsuario) => {
-    try {
-      const novoU = await UsuarioService.cadastrar(dados);
-
-      atualizarStore({
-        u: [novoU, ...estadoStore.u],
-        totalItens: estadoStore.totalItens + 1,
-      });
-      toastSucesso("Usuário cadastrado com sucesso");
-
-      return novoU;
-    } catch (error) {
-      console.error("Erro ao cadastrar usuário:", error);
-      toastErro("Erro ao cadastrar usuário");
-      return;
-    }
-  }, []);
+  const cadastrarU = useCallback(
+    async (dados: CriarUsuario) => {
+      try {
+        await UsuarioService.cadastrar(dados);
+        atualizarStore({ pagina: 1 });
+        await listarU(estadoStore.filtrosAtivos, 1);
+        toastSucesso("Cadastro de Usuário realizado com sucesso");
+        return true;
+      } catch (error) {
+        console.error("Erro ao cadastrar usuário:", error);
+        toastErro("Erro ao cadastrar usuário");
+        return false;
+      }
+    },
+    [listarU]
+  );
 
   const atualizarU = useCallback(
     async (id: string, dados: AtualizarUsuario) => {

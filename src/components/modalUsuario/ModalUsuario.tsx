@@ -10,7 +10,7 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import SelecoesCargos from "../selecaoCargo/selecoesCargo";
 import { useUsuario } from "@/hooks/useUsuario";
-import { toastErro, toastSucesso } from "@/utils/toast";
+import { toastErro } from "@/utils/toast";
 import { CriarUsuario } from "@/@types/usuario";
 import Select from "../select/select";
 import { useProjeto } from "@/hooks/useProjeto";
@@ -26,7 +26,7 @@ export default function ModalUsuario({
   onFechar,
   onUsuarioCriado,
 }: ModalUsuarioProps) {
-  const { cadastrarU } = useUsuario();
+  const { cadastrarU } = useUsuario({ carregarAutomaticamente: false });
   const { projetos, carregandoProjetos } = useProjeto();
 
   const [nomeUsuario, setNomeUsuario] = useState<string>("");
@@ -55,6 +55,11 @@ export default function ModalUsuario({
       return;
     }
 
+    if (senha.trim().length < 8) {
+      toastErro("A senha deve ter no mínimo 8 caracteres");
+      return;
+    }
+
     const novoU: CriarUsuario = {
       nome: nomeUsuario.trim(),
       email: email.trim(),
@@ -68,17 +73,13 @@ export default function ModalUsuario({
       const sucesso = await cadastrarU(novoU);
 
       if (sucesso) {
-        toastSucesso("Cadastro de Usuário realizado com sucesso");
         setNomeUsuario("");
         setEmail("");
         setProjetoSelecionado(undefined);
         setCargoSelecionado(undefined);
         setSenha("");
-        if (onUsuarioCriado) {
-          onUsuarioCriado();
-        } else {
-          onFechar();
-        }
+        onUsuarioCriado?.();
+        onFechar();
       }
     } finally {
       setEnviando(false);
@@ -169,8 +170,8 @@ export default function ModalUsuario({
           <Input
             id="senha-usuario"
             icone={faLock}
-            label="Senha provisória"
-            placeholder="••••••••••••••••••••"
+            label="Senha"
+            placeholder="Digite sua senha"
             type="password"
             value={senha}
             onChange={(event) => setSenha(event.target.value)}
