@@ -2,6 +2,7 @@ import {
   AtualizarUsuario,
   CriarUsuario,
   FiltrosUsuario,
+  ProjetoVinculadoUsuario,
   RespostaListaUsuarios,
   Usuario,
 } from "@/@types/usuario";
@@ -118,6 +119,168 @@ const montarQueryUsuarios = (
   return query;
 };
 
+export type SessaoUsuarioBusca = {
+  id?: string;
+  nome?: string;
+  email?: string;
+};
+
+export type VinculosUsuarioPerfil = {
+  empresas: string[];
+  projetos: ProjetoVinculadoUsuario[];
+};
+
+const normalizarTextoComparacao = (valor?: string | null): string =>
+  typeof valor === "string" ? valor.trim().toLowerCase() : "";
+
+/**
+ * Seleciona os registros retornados por GET /api/usuarios correspondentes à sessão atual
+ * priorizando comparação por id e, em fallback, por e-mail.
+ */
+export function filtrarRegistrosUsuarioAtual(
+  itens: Usuario[],
+  sessao: SessaoUsuarioBusca
+): Usuario[] {
+  if (!Array.isArray(itens) || itens.length === 0) {
+    return [];
+  }
+
+  const idSessao = normalizarTextoComparacao(sessao.id);
+  const emailSessao = normalizarTextoComparacao(sessao.email);
+
+  if (idSessao) {
+    const porId = itens.filter(
+      (item) => normalizarTextoComparacao(item.id) === idSessao
+    );
+    if (porId.length > 0) {
+      return porId;
+    }
+  }
+
+  if (emailSessao) {
+    return itens.filter(
+      (item) => normalizarTextoComparacao(item.email) === emailSessao
+    );
+  }
+
+  return [];
+}
+
+/**
+ * Converte os registros do usuário em listas únicas de Empresas (`projeto`/`projetoId`)
+ * e Projetos (`projetos[]`) para exibição no ModalPerfil.
+ */
+export function extrairVinculosUsuarioPerfil(
+  registros: Usuario[]
+): VinculosUsuarioPerfil {
+  const empresas: string[] = [];
+  const empresasVistas = new Set<string>();
+
+  const projetos: ProjetoVinculadoUsuario[] = [];
+  const projetosIdsVistos = new Set<number>();
+  const projetosNomesVistos = new Set<string>();
+
+  registros.forEach((registro) => {
+    let empresaNome = "";
+    if (typeof registro.projeto === "string" && registro.projeto.trim()) {
+      empresaNome = registro.projeto.trim();
+    } else if (
+      typeof registro.projeto === "number" &&
+      Number.isInteger(registro.projeto) &&
+      registro.projeto > 0
+    ) {
+      empresaNome = `#${registro.projeto}`;
+    } else if (
+      typeof registro.projetoId === "number" &&
+      Number.isInteger(registro.projetoId) &&
+      registro.projetoId > 0
+    ) {
+      empresaNome = `#${registro.projetoId}`;
+    }
+
+    if (empresaNome) {
+      const chaveEmpresa = empresaNome.toLowerCase();
+      if (!empresasVistas.has(chaveEmpresa)) {
+        empresasVistas.add(chaveEmpresa);
+        empresas.push(empresaNome);
+      }
+    }
+
+    if (Array.isArray(registro.projetos)) {
+      registro.projetos.forEach((proj) => {
+        if (!proj || typeof proj !== "object") return;
+        const idNum =
+          typeof proj.id === "number" ? proj.id : Number(proj.id ?? 0);
+        const idValido =
+          Number.isInteger(idNum) && idNum > 0 ? idNum : 0;
+        const nomeLimpo =
+          typeof proj.nome === "string" ? proj.nome.trim() : "";
+
+        if (!nomeLimpo && idValido === 0) return;
+
+        const nomeExibicao = nomeLimpo || `Projeto #${idValido}`;
+        const chaveNome = nomeExibicao.toLowerCase();
+
+        if (idValido > 0 && projetosIdsVistos.has(idValido)) {
+          return;
+        }
+        if (idValido === 0 && projetosNomesVistos.has(chaveNome)) {
+          return;
+        }
+
+        if (idValido > 0) {
+          projetosIdsVistos.add(idValido);
+        }
+        projetosNomesVistos.add(chaveNome);
+        projetos.push({
+          id: idValido,
+          nome: nomeExibicao,
+        });
+      });
+    }
+  });
+
+  return { empresas, projetos };
+}
+
+const TAMANHO_BUSCA_USUARIOS = 100;
+
+async function buscarCorrespondenciasPaginadas(
+  sessao: SessaoUsuarioBusca,
+  nomeFiltro?: string
+): Promise<Usuario[]> {
+  const primeiraPagina = await UsuarioService.listar({
+    ...(nomeFiltro ? { nome: nomeFiltro } : {}),
+    pagina: 1,
+    tamanhoPagina: TAMANHO_BUSCA_USUARIOS,
+  });
+
+  const encontrados = filtrarRegistrosUsuarioAtual(
+    primeiraPagina.itens,
+    sessao
+  );
+  if (primeiraPagina.totalPaginas <= 1) {
+    return encontrados;
+  }
+
+  const paginasRestantes = await Promise.all(
+    Array.from({ length: primeiraPagina.totalPaginas - 1 }, (_, idx) =>
+      UsuarioService.listar({
+        ...(nomeFiltro ? { nome: nomeFiltro } : {}),
+        pagina: idx + 2,
+        tamanhoPagina: TAMANHO_BUSCA_USUARIOS,
+      })
+    )
+  );
+
+  const acumulados = [...encontrados];
+  paginasRestantes.forEach((pagina) => {
+    acumulados.push(...filtrarRegistrosUsuarioAtual(pagina.itens, sessao));
+  });
+
+  return acumulados;
+}
+
 export const UsuarioService = {
   async listar(filtros?: FiltrosUsuario): Promise<RespostaListaUsuarios> {
     const query = montarQueryUsuarios(filtros);
@@ -202,5 +365,20 @@ export const UsuarioService = {
     const resposta = await api.get("Autenticacao/me");
 
     return resposta.data;
+  },
+
+  async obterRegistrosUsuarioAtual(
+    sessao: SessaoUsuarioBusca
+  ): Promise<Usuario[]> {
+    const nomeLimpo = sessao.nome?.trim() || undefined;
+
+    if (nomeLimpo) {
+      const porNome = await buscarCorrespondenciasPaginadas(sessao, nomeLimpo);
+      if (porNome.length > 0) {
+        return porNome;
+      }
+    }
+
+    return await buscarCorrespondenciasPaginadas(sessao);
   },
 };

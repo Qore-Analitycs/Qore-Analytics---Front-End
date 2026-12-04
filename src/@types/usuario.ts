@@ -9,6 +9,11 @@ export type ResumoPorCargo = {
   quantidade: number;
 };
 
+export type ProjetoVinculadoUsuario = {
+  id: number;
+  nome: string;
+};
+
 export type Usuario = {
   id: string;
   nome: string;
@@ -17,6 +22,7 @@ export type Usuario = {
   cargo: Cargo | null;
   projetoId?: number | null;
   projeto?: string | number | null;
+  projetos?: ProjetoVinculadoUsuario[] | null;
   imagem?: string | null;
 };
 

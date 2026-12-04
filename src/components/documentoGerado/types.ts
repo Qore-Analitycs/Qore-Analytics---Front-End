@@ -15,8 +15,8 @@ export type PreCondicao = ItemCondicao;
 
 export type ResumoRoteiro = {
     focoTeste: string;
-    arquivosAlterados: string;
-    impacto: string;
+    arquivosAlterados?: string;
+    impacto?: string;
 };
 
 export type DadosRoteiro = {

@@ -21,6 +21,42 @@ import { toastErro, toastInfo, toastSucesso } from "@/utils/toast";
 const INTERVALO_POLLING_STATUS_MS = 1200;
 const INTERVALO_POLLING_LIVE_MS = 900;
 
+export const MENSAGEM_ERRO_URL_OBRIGATORIA =
+  "Informe a URL da pull request/repositório GitHub ou a URL de onde vai ser testado.";
+
+export const ehUrlHttpValida = (valor: string): boolean => {
+  const limpo = valor.trim();
+  if (!/^https?:\/\/.+/i.test(limpo)) return false;
+
+  try {
+    const parsed = new URL(limpo);
+    return (
+      (parsed.protocol === "http:" || parsed.protocol === "https:") &&
+      Boolean(parsed.hostname)
+    );
+  } catch {
+    return false;
+  }
+};
+
+export const ehUrlGitHubOuHttpValida = (valor: string): boolean => {
+  const limpo = valor.trim();
+  if (!limpo) return false;
+
+  return (
+    ehUrlHttpValida(limpo) ||
+    /^(?:https?:\/\/)?(?:www\.)?github\.com\/[^/\s]+\/[^/\s]+/i.test(limpo)
+  );
+};
+
+const normalizarUrlExecucao = (valor: string): string => {
+  const limpo = valor.trim();
+  if (!limpo) return "";
+  return /^https?:\/\//i.test(limpo)
+    ? limpo
+    : `https://${limpo.replace(/^\/+/, "")}`;
+};
+
 export const ehExecucaoEmAndamento = (statusGeral?: string | null): boolean => {
   if (!statusGeral) return false;
   return /^(executando|pendente)$/i.test(statusGeral.trim());
@@ -100,7 +136,8 @@ const mapearPassoMcpParaResultado = (
 };
 
 export interface IniciarExecucaoContexto {
-  urlAlvo: string;
+  urlAlvo?: string;
+  urlPullRequest?: string;
   projetoId?: number | null;
   planoTesteId?: number | null;
   titulo?: string;
@@ -281,14 +318,36 @@ export function usePlaywrightExecucao() {
 
   const iniciarExecucao = useCallback(
     async (contexto: IniciarExecucaoContexto): Promise<ExecucaoIniciadaDto | null> => {
-      const urlLimpa = contexto.urlAlvo.trim();
-      if (!/^https?:\/\/.+/i.test(urlLimpa)) {
+      const urlAlvoLimpa = (contexto.urlAlvo ?? "").trim();
+      const urlPullRequestLimpa = (contexto.urlPullRequest ?? "").trim();
+
+      if (!urlAlvoLimpa && !urlPullRequestLimpa) {
+        setErroExecucao(MENSAGEM_ERRO_URL_OBRIGATORIA);
+        toastErro(MENSAGEM_ERRO_URL_OBRIGATORIA);
+        return null;
+      }
+
+      if (urlAlvoLimpa && !ehUrlHttpValida(urlAlvoLimpa)) {
         const msg =
           "Informe uma URL alvo válida iniciando com http:// ou https:// para executar o teste.";
         setErroExecucao(msg);
         toastErro(msg);
         return null;
       }
+
+      if (
+        urlPullRequestLimpa &&
+        !ehUrlGitHubOuHttpValida(urlPullRequestLimpa)
+      ) {
+        const msg =
+          "Informe uma URL válida do GitHub ou iniciando com http:// ou https://.";
+        setErroExecucao(msg);
+        toastErro(msg);
+        return null;
+      }
+
+      const urlLimpa =
+        urlAlvoLimpa || normalizarUrlExecucao(urlPullRequestLimpa);
 
       if (!contexto.passos || contexto.passos.length === 0) {
         const msg = "Adicione ao menos um passo no roteiro antes de executar.";

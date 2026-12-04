@@ -10,13 +10,31 @@ import { useRouter } from "next/router";
 import { useUsuario } from "@/hooks/useUsuario";
 import * as yup from "yup";
 import { atualizarUsuarioSchema } from "@/hooks/useValidacao";
-import type { AtualizarUsuario } from "@/@types/usuario";
-import { UsuarioService } from "@/services/usuarioService";
+import type {
+  AtualizarUsuario,
+  ProjetoVinculadoUsuario,
+} from "@/@types/usuario";
+import {
+  extrairVinculosUsuarioPerfil,
+  UsuarioService,
+  type VinculosUsuarioPerfil,
+} from "@/services/usuarioService";
 
 interface ModalPerfilProps {
   aberto: boolean;
   onFechar: () => void;
 }
+
+type EstadoVinculosPerfil = {
+  carregado: boolean;
+  vinculos: VinculosUsuarioPerfil;
+  erro: string | null;
+};
+
+const VINCULOS_VAZIOS: VinculosUsuarioPerfil = {
+  empresas: [],
+  projetos: [],
+};
 
 export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
   const router = useRouter();
@@ -37,8 +55,15 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
   const [mostrarSenhas, setMostrarSenhas] = useState(false);
   const [erros, setErros] = useState<Record<string, string>>({});
   const [carregando, setCarregando] = useState(false);
+  const [estadoVinculos, setEstadoVinculos] = useState<EstadoVinculosPerfil>({
+    carregado: false,
+    vinculos: VINCULOS_VAZIOS,
+    erro: null,
+  });
+  const [recarregandoVinculos, setRecarregandoVinculos] = useState(false);
+  const [tentativaVinculos, setTentativaVinculos] = useState(0);
 
-  // Buscar dados quando abrir o modal
+  // Buscar dados e vínculos do usuário atual quando abrir o modal
   useEffect(() => {
     if (!aberto) return;
     let ativo = true;
@@ -48,16 +73,55 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
         const dados = await UsuarioService.getMe();
         if (!ativo) return;
 
-        setUsuarioId(dados.id || dados.Id || "");
-        setNome(dados.nome || dados.Nome || "");
-        setEmail(dados.email || dados.Email || "");
+        const idAtual = String(dados.id || dados.Id || "").trim();
+        const nomeAtual = String(dados.nome || dados.Nome || "").trim();
+        const emailAtual = String(dados.email || dados.Email || "").trim();
+
+        setUsuarioId(idAtual);
+        setNome(nomeAtual);
+        setEmail(emailAtual);
         setCargo(dados.cargo || dados.Cargo || "");
         setPathFoto(dados.pathFoto || dados.PathFoto || null);
+
+        try {
+          const registros = await UsuarioService.obterRegistrosUsuarioAtual({
+            id: idAtual,
+            nome: nomeAtual,
+            email: emailAtual,
+          });
+          if (!ativo) return;
+
+          setEstadoVinculos({
+            carregado: true,
+            vinculos: extrairVinculosUsuarioPerfil(registros),
+            erro: null,
+          });
+        } catch (errorVinculos) {
+          console.error(
+            "Erro ao carregar empresa e projetos do usuário:",
+            errorVinculos
+          );
+          if (!ativo) return;
+
+          setEstadoVinculos({
+            carregado: true,
+            vinculos: VINCULOS_VAZIOS,
+            erro: "Não foi possível carregar os vínculos.",
+          });
+        }
       } catch (error) {
         console.error(error);
+        if (ativo) {
+          setEstadoVinculos({
+            carregado: true,
+            vinculos: VINCULOS_VAZIOS,
+            erro: "Não foi possível carregar os vínculos.",
+          });
+        }
       } finally {
         if (ativo) {
           setCarregando(false);
+          setRecarregandoVinculos(false);
         }
       }
     }
@@ -67,7 +131,14 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
     return () => {
       ativo = false;
     };
-  }, [aberto]);
+  }, [aberto, tentativaVinculos]);
+
+  const carregandoVinculos = !estadoVinculos.carregado || recarregandoVinculos;
+
+  const handleRecarregarVinculos = () => {
+    setRecarregandoVinculos(true);
+    setTentativaVinculos((anterior) => anterior + 1);
+  };
 
   // Logout
   async function logoutUsuario() {
@@ -191,14 +262,68 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
 
           <div className={styles.sidebarDivider}></div>
 
-          {/* Informações complementares */}
           <div className={styles.profileInfo}>
             <div className={styles.metaItem}>
-              <span>Empresa</span>
-              <strong>{nome}</strong>
+              <span className={styles.metaLabel}>Empresa</span>
+              {carregandoVinculos ? (
+                <p className={styles.estadoVinculo}>Carregando...</p>
+              ) : estadoVinculos.erro ? (
+                <div className={styles.erroVinculoBox}>
+                  <p className={styles.erroVinculoTexto}>
+                    {estadoVinculos.erro}
+                  </p>
+                  <button
+                    type="button"
+                    className={styles.btnRecarregarVinculos}
+                    onClick={handleRecarregarVinculos}
+                  >
+                    Tentar novamente
+                  </button>
+                </div>
+              ) : estadoVinculos.vinculos.empresas.length === 0 ? (
+                <p className={styles.semVinculo}>—</p>
+              ) : (
+                <ul className={styles.listaVinculos}>
+                  {estadoVinculos.vinculos.empresas.map((empresaNome) => (
+                    <li
+                      key={empresaNome}
+                      className={styles.itemVinculo}
+                      title={empresaNome}
+                    >
+                      {empresaNome}
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
 
             <div className={styles.metaItem}>
+              <span className={styles.metaLabel}>Projeto</span>
+              {carregandoVinculos ? (
+                <p className={styles.estadoVinculo}>Carregando...</p>
+              ) : estadoVinculos.erro ? (
+                <p className={styles.semVinculo}>—</p>
+              ) : estadoVinculos.vinculos.projetos.length === 0 ? (
+                <p className={styles.semVinculo}>Nenhum projeto vinculado</p>
+              ) : (
+                <ul className={styles.listaVinculos}>
+                  {estadoVinculos.vinculos.projetos.map(
+                    (projetoItem: ProjetoVinculadoUsuario, indice: number) => (
+                      <li
+                        key={
+                          projetoItem.id > 0
+                            ? `projeto-${projetoItem.id}`
+                            : `projeto-${indice}-${projetoItem.nome}`
+                        }
+                        className={styles.itemVinculo}
+                        title={projetoItem.nome}
+                      >
+                        {projetoItem.nome}
+                      </li>
+                    )
+                  )}
+                </ul>
+              )}
             </div>
           </div>
 

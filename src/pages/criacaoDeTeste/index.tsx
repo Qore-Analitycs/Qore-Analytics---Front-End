@@ -15,7 +15,12 @@ import {
 import TestResult from "@/components/testResult/testResult";
 import PlaywrightLiveMonitor from "@/components/PlaywrightLiveMonitor/PlaywrightLiveMonitor";
 import { usePrompt } from "@/hooks/useGeracaoPrompt";
-import { usePlaywrightExecucao } from "@/hooks/usePlaywrightExecucao";
+import {
+    ehUrlGitHubOuHttpValida,
+    ehUrlHttpValida,
+    MENSAGEM_ERRO_URL_OBRIGATORIA,
+    usePlaywrightExecucao,
+} from "@/hooks/usePlaywrightExecucao";
 import type { GerarPlanoTesteDto } from "@/@types/geracaoPrompt";
 import { toastErro } from "@/utils/toast";
 import styles from "./criacaoTeste.module.css";
@@ -34,9 +39,6 @@ interface DocumentoGeradoMapeado {
 const mapearPlanoParaDocumento = (
     plano: GerarPlanoTesteDto
 ): DocumentoGeradoMapeado => {
-    const totalArquivos =
-        plano.totalArquivosAlterados ?? plano.arquivosAlterados?.length ?? 0;
-
     return {
         titulo: plano.titulo?.trim() || "Roteiro de Teste E2E",
         commit: plano.commit?.trim() || "N/A",
@@ -44,11 +46,7 @@ const mapearPlanoParaDocumento = (
         data: plano.data?.trim() || new Date().toLocaleDateString("pt-BR"),
         resumo: {
             focoTeste: plano.focoTeste?.trim() || "Caminho Feliz",
-            arquivosAlterados:
-                totalArquivos === 1
-                    ? "1 Arquivo alterado"
-                    : `${totalArquivos} Arquivos alterados`,
-            impacto: plano.impacto?.trim() || "Médio",
+            ...(plano.impacto?.trim() ? { impacto: plano.impacto.trim() } : {}),
         },
         preCondicoes: (plano.preCondicoes ?? []).map((texto, idx) => ({
             id: `pre-${idx + 1}`,
@@ -120,34 +118,75 @@ export default function CriacaoTestePage() {
 
     const handleDadosPromptChange = (novosDados: DadosPromptCenario) => {
         setDadosPrompt(novosDados);
-        if (novosDados.urlAlvo.trim() && erroUrlAlvo) {
+
+        const urlPullRequestLimpa = novosDados.urlPullRequest.trim();
+        const urlAlvoLimpa = novosDados.urlAlvo.trim();
+
+        if (urlAlvoLimpa && erroUrlAlvo) {
             setErroUrlAlvo(undefined);
         }
-        if (novosDados.urlPullRequest.trim() && erroUrl) {
+        if (urlPullRequestLimpa && erroUrl) {
             setErroUrl(undefined);
         }
+
+        if (urlPullRequestLimpa && !urlAlvoLimpa && erroUrlAlvo === MENSAGEM_ERRO_URL_OBRIGATORIA) {
+            setErroUrlAlvo(undefined);
+        }
+        if (urlAlvoLimpa && !urlPullRequestLimpa && erroUrl === MENSAGEM_ERRO_URL_OBRIGATORIA) {
+            setErroUrl(undefined);
+        }
+
         if (novosDados.descricaoFluxo.trim() && erroDescricao) {
             setErroDescricao(undefined);
         }
     };
 
+    const validarUrlsObrigatorias = (
+        urlPullRequestBruta: string,
+        urlAlvoBruta: string
+    ): string | null => {
+        const urlPullRequestLimpa = urlPullRequestBruta.trim();
+        const urlAlvoLimpa = urlAlvoBruta.trim();
+
+        if (!urlPullRequestLimpa && !urlAlvoLimpa) {
+            setErroUrl(MENSAGEM_ERRO_URL_OBRIGATORIA);
+            setErroUrlAlvo(MENSAGEM_ERRO_URL_OBRIGATORIA);
+            return MENSAGEM_ERRO_URL_OBRIGATORIA;
+        }
+
+        let primeiraMensagemErro: string | null = null;
+
+        if (
+            urlPullRequestLimpa &&
+            !ehUrlGitHubOuHttpValida(urlPullRequestLimpa)
+        ) {
+            const msgPr =
+                "Informe uma URL válida do GitHub ou iniciando com http:// ou https://.";
+            setErroUrl(msgPr);
+            primeiraMensagemErro = msgPr;
+        } else {
+            setErroUrl(undefined);
+        }
+
+        if (urlAlvoLimpa && !ehUrlHttpValida(urlAlvoLimpa)) {
+            const msgAlvo =
+                "Informe uma URL válida iniciando com http:// ou https://.";
+            setErroUrlAlvo(msgAlvo);
+            primeiraMensagemErro = primeiraMensagemErro ?? msgAlvo;
+        } else {
+            setErroUrlAlvo(undefined);
+        }
+
+        return primeiraMensagemErro;
+    };
+
     const handleGerarRoteiro = async (dados: DadosPromptCenario) => {
         setDadosPrompt(dados);
 
-        const semEntradaMinima =
-            !dados.descricaoFluxo.trim() &&
-            !dados.urlPullRequest.trim() &&
-            !dados.commit.trim() &&
-            !(dados.projetoId > 0);
-
-        if (semEntradaMinima) {
-            setErroDescricao(
-                "Descreva o fluxo, informe uma URL do GitHub ou selecione um projeto."
-            );
+        if (validarUrlsObrigatorias(dados.urlPullRequest, dados.urlAlvo)) {
             return;
         }
 
-        setErroUrl(undefined);
         setErroDescricao(undefined);
 
         const plano = await gerarPrompt({
@@ -182,19 +221,17 @@ export default function CriacaoTestePage() {
             planoAtual?.urlAlvo ||
             ""
         ).trim();
+        const urlPullRequest = dadosPrompt.urlPullRequest.trim();
 
-        if (!/^https?:\/\/.+/i.test(urlAlvo)) {
-            const msg =
-                "Informe uma URL alvo válida (http:// ou https://) no campo 'Url da onde vai ser testado'.";
-            setErroUrlAlvo(msg);
-            toastErro(msg);
+        const erroValidacao = validarUrlsObrigatorias(urlPullRequest, urlAlvo);
+        if (erroValidacao) {
+            toastErro(erroValidacao);
             return;
         }
 
-        setErroUrlAlvo(undefined);
-
         await iniciarExecucao({
             urlAlvo,
+            urlPullRequest,
             projetoId: dadosPrompt.projetoId || planoAtual?.projetoId || null,
             titulo:
                 dadosRoteiro?.titulo ||

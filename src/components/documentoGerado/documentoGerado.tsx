@@ -24,8 +24,6 @@ const MOCK_CRITERIOS_ACEITACAO: ItemCondicao[] = [
 
 const MOCK_RESUMO: ResumoRoteiro = {
     focoTeste: "Caminho Feliz",
-    arquivosAlterados: "X Arquivos alterados",
-    impacto: "Médio",
 };
 
 const PASSOS_MOCK_INICIAIS: PassoValidacao[] = [
