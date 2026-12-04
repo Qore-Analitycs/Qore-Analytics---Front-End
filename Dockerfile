@@ -22,8 +22,8 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
-# NEXT_PUBLIC_* é embutida no bundle em tempo de build pelo Next.js
-ARG NEXT_PUBLIC_API_URL=http://localhost:5044/api/
+# NEXT_PUBLIC_* pode ser passada no build; se omitida, o cliente resolve em runtime (/api/runtime-config ou api.<dominio>/api/)
+ARG NEXT_PUBLIC_API_URL=
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL} \
     NEXT_TELEMETRY_DISABLED=1
 
