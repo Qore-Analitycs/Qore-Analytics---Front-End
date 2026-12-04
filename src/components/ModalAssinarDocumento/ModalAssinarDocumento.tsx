@@ -169,12 +169,6 @@ function ModalAssinarDocumentoConteudo({
     }
 
     const justificativaLimpa = justificativaTecnica.trim();
-    if (justificativaLimpa.length > 0 && justificativaLimpa.length < 20) {
-      setErroFormulario(
-        "Se informada, a justificativa técnica deve ter pelo menos 20 caracteres."
-      );
-      return;
-    }
 
     let assinaturaBase64: string | undefined;
     if (modoAssinatura === "desenhar") {
@@ -396,7 +390,7 @@ function ModalAssinarDocumentoConteudo({
               htmlFor="justificativa-dod"
               className={styles.label}
             >
-              Justificativa Técnica (opcional — mín. 20 caracteres se informada)
+              Justificativa Técnica (opcional)
             </label>
             <textarea
               id="justificativa-dod"
