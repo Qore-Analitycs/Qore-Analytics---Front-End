@@ -10,53 +10,51 @@
 
 .categoriaMenor {
     font-family: "Montserrat", sans-serif;
-    font-size: 14px;
+    font-size: var(--fonte-compacta);
     font-weight: var(--peso-semibold, 600);
+    line-height: var(--lh-compacto);
     color: #475E7C;
     margin: 0;
 }
 
 .tituloPrincipal {
     font-family: "Montserrat", sans-serif;
-    font-size: var(--fonte-titulo, 40px);
+    font-size: var(--fonte-titulo);
     font-weight: var(--peso-bold, 700);
     color: #2D3133;
     margin: 0;
-    line-height: 1.15;
+    line-height: var(--lh-justo);
 }
 
 .descricaoPagina {
     font-family: "Montserrat", sans-serif;
-    font-size: 15px;
+    font-size: var(--fonte-padrao);
     font-weight: var(--peso-normal, 400);
     color: #475569;
     margin: 0;
-    line-height: 1.5;
+    line-height: var(--lh-corpo);
 }
 
 /* ==========================================
-   GRID PRINCIPAL INFERIOR (2 COLUNAS ASSIMÉTRICAS 2:1)
+   GRID PRINCIPAL (LINHA 1: 2:1 | LINHA 2: 100%)
    ========================================== */
 .gridMonitoramento {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
     gap: 24px;
-    align-items: start;
+    align-items: stretch;
     width: 100%;
 }
 
-.colunaHistorico {
+.celulaHistorico,
+.celulaAmbientes {
     display: flex;
-    flex-direction: column;
-    gap: 24px;
     width: 100%;
     min-width: 0;
 }
 
-.colunaDireita {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
+.celulaExecucoesRecentes {
+    grid-column: 1 / -1;
     width: 100%;
     min-width: 0;
 }
@@ -69,6 +67,10 @@
 
 @media (max-width: 768px) {
     .tituloPrincipal {
-        font-size: 28px;
+        display: none;
     }
+
+    .gridMonitoramento {
+        margin-top: 60px;
+    }    
 }

@@ -1,20 +1,62 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Head from "next/head";
 import AppLayout from "@/components/layout/AppLayout";
 import Botao from "@/components/botao/botao";
 import Card from "@/components/card/card";
-import FiltroPesquisa from "@/components/filtroPesquisa/filtroPesquisa";
+import FiltroPesquisa, {
+  type DadosFiltro,
+} from "@/components/filtroPesquisa/filtroPesquisa";
+import type { OpcaoSelect } from "@/components/select/select";
 import Lista from "@/components/lista/lista";
 import ModalUsuario from "@/components/modalUsuario/ModalUsuario";
+import { useProjeto } from "@/hooks/useProjeto";
+import { useUsuario } from "@/hooks/useUsuario";
+import { converterFiltrosUsuarioParaApi } from "@/services/usuarioService";
 import styles from "./usuarioPermissoes.module.css";
 
 export default function UsuarioPermissoes() {
   const [modalAberto, setModalAberto] = useState(false);
 
+  const { projetos = [] } = useProjeto();
+
+  const {
+    u,
+    carregando,
+    filtrosAtivos,
+    pagina,
+    totalPaginas,
+    buscarUsuarios,
+    listarU,
+    mudarPagina,
+  } = useUsuario({
+    buscarPerfilLogado: false,
+    tamanhoPagina: 10,
+  });
+
+  const opcoesProjeto = useMemo<OpcaoSelect[]>(
+    () => [
+      { valor: "todos", texto: "Todos os projetos" },
+      ...projetos.map((item) => ({
+        valor: String(item.id),
+        texto: item.nome,
+      })),
+    ],
+    [projetos]
+  );
+
+  const handleBuscarUsuarios = (filtrosFormulario: DadosFiltro) => {
+    const filtrosApi = converterFiltrosUsuarioParaApi(filtrosFormulario);
+    void buscarUsuarios(filtrosApi);
+  };
+
+  const handleUsuarioCriado = () => {
+    setModalAberto(false);
+    void listarU(filtrosAtivos, 1);
+  };
+
   return (
     <>
       <main className={`${styles.main} ${modalAberto ? styles.mainBlur : ""}`}>
-
         <Head>
           <title>Usuário e Permissões | Qore Analytics</title>
         </Head>
@@ -22,29 +64,41 @@ export default function UsuarioPermissoes() {
         <AppLayout maxWidth="1520px" containerClassName={styles.container}>
           <header className={styles.containerTexto}>
             <div className={styles.texto}>
-              <span className={styles.categoriaMenor}>Usuário e Permissões</span>
-              <h1 className={styles.titulo}>
-                Gerenciamento de Usuário &amp; Controle de Acesso
-              </h1>
-              <p className={styles.descricaoPagina}>
-                Administração centralizada de acessos, papéis corporativos e
-                atribuição de privilégios de auditoria e execução.
-              </p>
+              <h1 className={styles.titulo}>Gerenciamento de Usuário</h1>
             </div>
-            <div
-              className={styles.containerBotao}
-              onClick={() => setModalAberto(true)}
-            >
-              <Botao texto="Criar novo usuário" tamanho="compacto" />
+            <div className={styles.containerBotao}>
+              <Botao
+                texto="+ Criar novo usuário"
+                tamanho="compacto"
+                onPress={() => setModalAberto(true)}
+              />
             </div>
           </header>
+
           <Card />
-          <FiltroPesquisa variante="usuarios" />
-          <Lista page="usuarioPermissoes" />
+
+          <FiltroPesquisa
+            variante="usuarios"
+            opcoesProjeto={opcoesProjeto}
+            onBuscar={handleBuscarUsuarios}
+          />
+
+          <Lista
+            page="usuarioPermissoes"
+            usuarios={u}
+            carregando={carregando}
+            pagina={pagina}
+            totalPaginas={totalPaginas}
+            onMudarPagina={(novaPagina) => void mudarPagina(novaPagina)}
+          />
         </AppLayout>
       </main>
 
-      <ModalUsuario aberto={modalAberto} onFechar={() => setModalAberto(false)} />
+      <ModalUsuario
+        aberto={modalAberto}
+        onFechar={() => setModalAberto(false)}
+        onUsuarioCriado={handleUsuarioCriado}
+      />
     </>
   );
 }

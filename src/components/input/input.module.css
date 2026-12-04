@@ -9,13 +9,14 @@
     font-family: "Montserrat", sans-serif;
     font-size: var(--fonte-padrao);
     font-weight: var(--peso-500);
+    line-height: var(--lh-compacto);
     color: inherit;
 }
 
 /* Caixa branca do input que envolve o ícone (se tiver) e o campo de texto */
 .inputWrapper {
     width: 100%;
-    height: 50px;
+    height: 52px;
     background-color: var(--branco);
     border-radius: 6px;
     box-shadow: inset 0px 2px 6px rgba(0, 0, 0, 0.22), var(--sombra);
@@ -37,7 +38,7 @@
     align-items: center;
     justify-content: center;
     color: var(--cinza-escuro);
-    font-size: 20px;
+    font-size: 1.25rem;
     flex-shrink: 0;
 }
 
@@ -50,11 +51,29 @@
     font-family: "Montserrat", sans-serif;
     font-size: var(--fonte-padrao);
     font-weight: var(--peso-normal);
+    line-height: var(--lh-compacto);
     color: var(--cinza-escuro);
 }
 
 .input::placeholder {
     color: #7A7E82;
+}
+
+/* Neutraliza o fundo cinza/azul e a cor de texto nativos do autofill sem cobrir a sombra interna do wrapper */
+input.input:-webkit-autofill:not(:disabled),
+input.input:-webkit-autofill:hover:not(:disabled),
+input.input:-webkit-autofill:focus:not(:disabled),
+input.input:-webkit-autofill:active:not(:disabled) {
+    -webkit-text-fill-color: var(--cinza-escuro, #2D3133);
+    caret-color: var(--cinza-escuro, #2D3133);
+    -webkit-box-shadow:
+        inset 0px 14px 6px -12px rgba(0, 0, 0, 0.22),
+        inset 0px -10px 6px -12px rgba(0, 0, 0, 0.22),
+        0 0 0 1000px var(--branco, #FFFFFF) inset;
+    box-shadow:
+        inset 0px 14px 6px -12px rgba(0, 0, 0, 0.22),
+        inset 0px -10px 6px -12px rgba(0, 0, 0, 0.22),
+        0 0 0 1000px var(--branco, #FFFFFF) inset;
 }
 
 /* Variante para textos longos (textarea) mantendo o padrão visual do Input */
@@ -67,7 +86,7 @@
 
 .textarea {
     resize: none;
-    line-height: 1.5;
+    line-height: var(--lh-corpo);
 }
 
 /* Estilo caso o Yup retorne erro de validação */
@@ -78,11 +97,12 @@
 .mensagemErro {
     font-family: "Montserrat", sans-serif;
     font-size: var(--fonte-pequena);
+    line-height: var(--lh-compacto);
     color: var(--vermelho);
 }
 
 /* =========================================================
-   VARIANTE COMPACTA (40px de altura para Filtros e Barras)
+   VARIANTE COMPACTA (42px de altura para Filtros e Barras)
    ========================================================= */
 
 .containerCompacto {
@@ -90,21 +110,22 @@
 }
 
 .labelCompacto {
-    font-size: 13px;
+    font-size: var(--fonte-pequena);
     font-weight: var(--peso-semibold);
+    line-height: var(--lh-compacto);
     letter-spacing: 0.02em;
 }
 
 .inputWrapperCompacto {
-    height: 40px;
+    height: 42px;
     padding: 0 14px;
     gap: 10px;
 }
 
 .inputWrapperCompacto .icone {
-    font-size: 16px;
+    font-size: var(--fonte-corpo);
 }
 
 .inputWrapperCompacto .input {
-    font-size: 14px;
+    font-size: var(--fonte-compacta);
 }

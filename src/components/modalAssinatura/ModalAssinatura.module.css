@@ -1,0 +1,434 @@
+/* Backdrop externo do modal */
+.fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 24px;
+  overflow-y: auto;
+  background-color: rgba(45, 49, 51, 0.45);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  box-sizing: border-box;
+}
+
+/* Container principal (1920px desktop-first) */
+.modal {
+  position: relative;
+  width: min(620px, 100%);
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+  background-color: var(--cor-fundo, #E5E8ED);
+  color: var(--cinza-escuro, #2D3133);
+  border: 1.5px solid #D5DCE4;
+  border-radius: 16px;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 22px 48px rgba(45, 49, 51, 0.28);
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: #475E7C transparent;
+}
+
+/* Cabeçalho */
+.cabecalho {
+  position: relative;
+  padding-right: 40px;
+}
+
+.eyebrow {
+  display: block;
+  font-family: "Montserrat", sans-serif;
+  font-size: var(--fonte-compacta, 0.9375rem);
+  font-weight: var(--peso-semibold, 600);
+  line-height: var(--lh-compacto, 1.4);
+  color: var(--laranja, #E87A11);
+}
+
+.titulo {
+  margin: 2px 0 0;
+  font-family: "Montserrat", sans-serif;
+  font-size: var(--fonte-subtitulo, 1.625rem);
+  font-weight: var(--peso-bold, 700);
+  line-height: var(--lh-titulo, 1.3);
+  color: var(--cinza-escuro, #2D3133);
+}
+
+/* Botão fechar X no canto superior direito */
+.fechar {
+  position: absolute;
+  top: -6px;
+  right: -4px;
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cinza-escuro, #2D3133);
+  font-size: var(--fonte-metrica, 2.125rem);
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.fechar:hover {
+  background-color: rgba(45, 49, 51, 0.08);
+  color: var(--laranja, #E87A11);
+}
+
+.fechar:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.fechar:focus-visible {
+  outline: 2px solid var(--laranja, #E87A11);
+  outline-offset: 2px;
+}
+
+/* Formulário e conteúdo */
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.formularioCampos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Card do Documento */
+.cardDocumento {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  background-color: var(--branco, #FFFFFF);
+  border: 1px solid #D5DCE4;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(45, 49, 51, 0.08);
+}
+
+.iconeDocumento {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background-color: #DCE6F5;
+  color: #475E7C;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.infoDocumento {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tituloDocumento {
+  font-family: "Montserrat", sans-serif;
+  font-size: var(--fonte-padrao, 1.0625rem);
+  font-weight: var(--peso-bold, 700);
+  line-height: var(--lh-compacto, 1.4);
+  color: var(--cinza-escuro, #2D3133);
+  word-break: break-word;
+}
+
+.subtituloDocumento {
+  font-family: "Montserrat", sans-serif;
+  font-size: var(--fonte-pequena, 0.875rem);
+  font-weight: var(--peso-normal, 400);
+  line-height: var(--lh-compacto, 1.4);
+  color: #3C3F40;
+}
+
+/* Identificação do assinante */
+.assinandoComo {
+  margin: 0;
+  font-family: "Montserrat", sans-serif;
+  font-size: var(--fonte-pequena, 0.875rem);
+  line-height: var(--lh-compacto, 1.4);
+  color: #475E7C;
+}
+
+.nomeAssinante {
+  font-weight: var(--peso-bold, 700);
+  color: var(--cinza-escuro, #2D3133);
+}
+
+/* Área Sua assinatura */
+.secaoAssinatura {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rotuloSecao {
+  font-family: "Montserrat", sans-serif;
+  font-size: var(--fonte-pequena, 0.875rem);
+  font-weight: var(--peso-semibold, 600);
+  line-height: var(--lh-compacto, 1.4);
+  color: #3C3F40;
+}
+
+.cardAssinatura {
+  background-color: var(--branco, #FFFFFF);
+  border: 1px solid #D5DCE4;
+  border-radius: 10px;
+  padding: 12px 18px 10px;
+  box-shadow: 0 2px 8px rgba(45, 49, 51, 0.08);
+  display: flex;
+  flex-direction: column;
+  transition: border-color 0.15s ease;
+}
+
+.previewTitulo {
+  font-family: "Montserrat", sans-serif;
+  font-size: var(--fonte-pequena, 0.875rem);
+  font-weight: var(--peso-semibold, 600);
+  line-height: var(--lh-compacto, 1.4);
+  color: var(--laranja, #E87A11);
+}
+
+.canvasWrapper {
+  width: 100%;
+  margin-top: 4px;
+}
+
+.canvas {
+  width: 100%;
+  height: 118px;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+  background-color: transparent;
+}
+
+.linhaPontilhada {
+  width: 100%;
+  border-bottom: 2px dotted #475E7C;
+  margin-bottom: 10px;
+}
+
+.rodapeCanvas {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.acoesCanvas {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.botaoCanvas {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #475E7C;
+  font-family: "Montserrat", sans-serif;
+  font-size: var(--fonte-pequena, 0.875rem);
+  font-weight: var(--peso-500, 500);
+  cursor: pointer;
+  transition: color 0.15s ease, background-color 0.15s ease;
+}
+
+.botaoCanvas:hover:not(:disabled) {
+  color: var(--laranja, #E87A11);
+  background-color: rgba(232, 122, 17, 0.08);
+}
+
+.botaoCanvas:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.checkboxSalvar {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: "Montserrat", sans-serif;
+  font-size: var(--fonte-pequena, 0.875rem);
+  color: #3C3F40;
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkboxSalvar input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--laranja, #E87A11);
+  cursor: pointer;
+}
+
+.notaRegistro {
+  margin: 2px 0 0;
+  font-family: "Montserrat", sans-serif;
+  font-size: var(--fonte-micro, 0.75rem);
+  line-height: var(--lh-compacto, 1.4);
+  color: #475E7C;
+}
+
+/* Campos do Body da API (decisaoParecer e justificativaTecnica) */
+.camposApi {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.campoGrupo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.parecerGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.botaoParecer {
+  padding: 9px 14px;
+  border-radius: 8px;
+  border: 1px solid #D5DCE4;
+  background-color: var(--branco, #FFFFFF);
+  color: #3C3F40;
+  font-family: "Montserrat", sans-serif;
+  font-size: var(--fonte-pequena, 0.875rem);
+  font-weight: var(--peso-semibold, 600);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+.botaoParecer:hover {
+  border-color: #475E7C;
+}
+
+.parecerAprovado {
+  border-color: #15803D;
+  background-color: #DCFCE7;
+  color: #15803D;
+}
+
+.parecerReprovado {
+  border-color: var(--laranja, #E87A11);
+  background-color: #FFEADB;
+  color: var(--laranja, #E87A11);
+}
+
+.textarea {
+  width: 100%;
+  min-height: 62px;
+  padding: 10px 14px;
+  border: 1px solid #D5DCE4;
+  border-radius: 10px;
+  background-color: var(--branco, #FFFFFF);
+  color: var(--cinza-escuro, #2D3133);
+  font-family: "Montserrat", sans-serif;
+  font-size: var(--fonte-pequena, 0.875rem);
+  line-height: var(--lh-compacto, 1.4);
+  resize: vertical;
+  box-sizing: border-box;
+}
+
+.textarea::placeholder {
+  color: #64748B;
+}
+
+.textarea:focus {
+  outline: none;
+  border-color: var(--laranja, #E87A11);
+}
+
+.textarea:disabled,
+.botaoParecer:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+/* Termo de aceite */
+.cardTermo {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 16px;
+  background-color: var(--branco, #FFFFFF);
+  border: 1px solid #D5DCE4;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(45, 49, 51, 0.08);
+  cursor: pointer;
+  transition: border-color 0.15s ease;
+}
+
+.cardTermo input {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: var(--laranja, #E87A11);
+  cursor: pointer;
+}
+
+.textoTermo {
+  font-family: "Montserrat", sans-serif;
+  font-size: var(--fonte-pequena, 0.875rem);
+  font-weight: var(--peso-500, 500);
+  line-height: var(--lh-compacto, 1.4);
+  color: var(--cinza-escuro, #2D3133);
+}
+
+.cardComErro {
+  border-color: var(--vermelho, #FF0000);
+}
+
+.feedbackErro {
+  margin: 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px solid #FCA5A5;
+  background-color: #FEE2E2;
+  color: #B91C1C;
+  font-family: "Montserrat", sans-serif;
+  font-size: var(--fonte-pequena, 0.875rem);
+  font-weight: var(--peso-semibold, 600);
+  line-height: var(--lh-compacto, 1.4);
+}
+
+/* Rodapé de botões */
+.acoes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  padding-top: 4px;
+}
+
+@media (max-width: 640px) {
+  .modal {
+    padding: 24px 20px;
+  }
+
+  .parecerGrid,
+  .acoes {
+    grid-template-columns: 1fr;
+  }
+}

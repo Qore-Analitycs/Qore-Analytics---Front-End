@@ -7,7 +7,6 @@ import styles from "./ValidationTable.module.css";
 export type ValidationTableProps = {
     passos: PassoValidacao[];
     onChangePassos?: (novosPassos: PassoValidacao[]) => void;
-    onAssinarRoteiro?: () => void;
     onExecutarTesteIA?: () => void;
     carregandoIA?: boolean;
     readOnly?: boolean;
@@ -31,7 +30,6 @@ const RASCUNHO_VAZIO: RascunhoPasso = {
 const ValidationTable = ({
     passos,
     onChangePassos,
-    onAssinarRoteiro,
     onExecutarTesteIA,
     carregandoIA = false,
     readOnly = false,
@@ -147,7 +145,9 @@ const ValidationTable = ({
                 <table className={styles.tabela}>
                     <thead>
                         <tr>
-                            <th className={styles.colNumero}>Nº</th>
+                            {!isReadOnly && (
+                                <th className={styles.colNumero}>Nº</th>
+                            )}
                             <th className={styles.colAcao}>AÇÃO / INSTRUÇÃO</th>
                             <th className={styles.colDado}>DADO DE ENTRADA</th>
                             <th className={styles.colResultado}>
@@ -163,7 +163,7 @@ const ValidationTable = ({
                         {passos.length === 0 ? (
                             <tr>
                                 <td
-                                    colSpan={isReadOnly ? 4 : 5}
+                                    colSpan={isReadOnly ? 3 : 5}
                                     className={styles.estadoVazio}
                                 >
                                     Nenhum passo cadastrado.
@@ -197,9 +197,11 @@ const ValidationTable = ({
                                             handleKeyDownLinha(e, passo.id)
                                         }
                                     >
-                                        <td className={styles.celulaNumero}>
-                                            {index + 1}.
-                                        </td>
+                                        {!isReadOnly && (
+                                            <td className={styles.celulaNumero}>
+                                                {index + 1}.
+                                            </td>
+                                        )}
 
                                         <td>
                                             {estaEditando ? (
@@ -445,16 +447,6 @@ const ValidationTable = ({
                     </button>
 
                     <div className={styles.botoesAcao}>
-                        <div className={styles.botaoWrapper}>
-                            <Botao
-                                type="button"
-                                texto="Assinar Roteiro"
-                                variante="assinar"
-                                tamanho="compacto"
-                                onPress={onAssinarRoteiro}
-                            />
-                        </div>
-
                         <div className={styles.botaoWrapper}>
                             <Botao
                                 type="button"

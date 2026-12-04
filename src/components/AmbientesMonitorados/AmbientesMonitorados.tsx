@@ -1,5 +1,5 @@
 import React from "react";
-import { Server } from "lucide-react";
+import { AlertCircle, FolderGit2, Loader2, RefreshCw, Server } from "lucide-react";
 import styles from "./AmbientesMonitorados.module.css";
 import { Card, CardContent, CardHeader, CardTitle } from "../ui/card";
 
@@ -7,6 +7,7 @@ export type VarianteStatusAmbiente = "saudavel" | "alerta" | "operacional";
 
 export type AmbienteMonitorado = {
     id: string;
+    projetoId?: number;
     titulo: string;
     subtitulo: string;
     statusTexto: string;
@@ -18,6 +19,12 @@ export type AmbienteMonitorado = {
 export type AmbientesMonitoradosProps = {
     ambientes?: AmbienteMonitorado[];
     limite?: number;
+    projetoSelecionadoId?: number | null;
+    onSelecionarProjeto?: (projetoId: number) => void;
+    onSelecionarTodos?: () => void;
+    carregando?: boolean;
+    erro?: string | null;
+    onTentarNovamente?: () => void;
 };
 
 const AMBIENTES_PADRAO: AmbienteMonitorado[] = [
@@ -76,9 +83,64 @@ const MAPA_CLASSES_BADGE: Record<VarianteStatusAmbiente, string> = {
 
 export default function AmbientesMonitorados({
     ambientes = AMBIENTES_PADRAO,
-    limite = 5,
+    limite,
+    projetoSelecionadoId = null,
+    onSelecionarProjeto,
+    onSelecionarTodos,
+    carregando = false,
+    erro = null,
+    onTentarNovamente,
 }: AmbientesMonitoradosProps) {
-    const listaExibida = limite ? ambientes.slice(0, limite) : ambientes;
+    const listaExibida =
+        typeof limite === "number" && limite > 0
+            ? ambientes.slice(0, limite)
+            : ambientes;
+
+    const exibindoTodos = projetoSelecionadoId === null;
+    const exibirBotaoTodos =
+        !carregando &&
+        !erro &&
+        listaExibida.length > 0 &&
+        Boolean(onSelecionarTodos);
+
+    const renderConteudoItem = (item: AmbienteMonitorado) => (
+        <>
+            <div className={styles.infoEsquerda}>
+                <h3 className={styles.tituloAmbiente} title={item.titulo}>
+                    {item.titulo}
+                </h3>
+                <span
+                    className={styles.subtituloAmbiente}
+                    title={item.subtitulo}
+                >
+                    {item.subtitulo}
+                </span>
+            </div>
+
+            <div className={styles.infoDireita}>
+                <span
+                    className={`${styles.badgeStatus} ${MAPA_CLASSES_BADGE[item.variante]
+                        }`}
+                >
+                    {item.exibirPonto && (
+                        <span
+                            className={styles.pontoStatus}
+                            aria-hidden="true"
+                        >
+                            ●
+                        </span>
+                    )}
+                    {item.statusTexto}
+                </span>
+                <span
+                    className={styles.detalheStatus}
+                    title={item.detalheSecundario}
+                >
+                    {item.detalheSecundario}
+                </span>
+            </div>
+        </>
+    );
 
     return (
         <Card className={styles.cardContainer}>
@@ -86,51 +148,137 @@ export default function AmbientesMonitorados({
                 <CardTitle className={styles.titulo}>
                     Ambientes Monitorados
                 </CardTitle>
-                <span
-                    className={styles.iconeTopoWrapper}
-                    aria-hidden="true"
-                    title="Infraestrutura e clusters monitorados"
-                >
-                    <Server size={17} />
-                </span>
+
+                <div className={styles.acoesTopo}>
+                    {exibirBotaoTodos && (
+                        <button
+                            type="button"
+                            className={`${styles.btnTodosProjetos} ${
+                                exibindoTodos ? styles.btnTodosProjetosAtivo : ""
+                            }`}
+                            aria-pressed={exibindoTodos}
+                            onClick={onSelecionarTodos}
+                            title="Exibir métricas de todos os projetos vinculados"
+                        >
+                            <span>Todos</span>
+                            <span className={styles.contadorTodos}>
+                                {listaExibida.length}
+                            </span>
+                        </button>
+                    )}
+
+                    <span
+                        className={styles.iconeTopoWrapper}
+                        aria-hidden="true"
+                        title="Projetos monitorados vinculados ao usuário"
+                    >
+                        <Server size={17} />
+                    </span>
+                </div>
             </CardHeader>
 
             <CardContent className={styles.conteudo}>
-                <ul className={styles.listaAmbientes}>
-                    {ambientes.map((item) => (
-                        <li key={item.id} className={styles.subCardAmbiente}>
-                            <div className={styles.infoEsquerda}>
-                                <h3 className={styles.tituloAmbiente}>
-                                    {item.titulo}
-                                </h3>
-                                <span className={styles.subtituloAmbiente}>
-                                    {item.subtitulo}
-                                </span>
-                            </div>
+                {carregando ? (
+                    <div
+                        className={styles.estadoLista}
+                        role="status"
+                        aria-live="polite"
+                    >
+                        <Loader2
+                            size={24}
+                            className={styles.iconeCarregando}
+                            aria-hidden="true"
+                        />
+                        <p className={styles.textoEstado}>
+                            Carregando projetos vinculados...
+                        </p>
+                    </div>
+                ) : erro ? (
+                    <div
+                        className={`${styles.estadoLista} ${styles.estadoListaErro}`}
+                        role="alert"
+                    >
+                        <AlertCircle
+                            size={24}
+                            className={styles.iconeErro}
+                            aria-hidden="true"
+                        />
+                        <p className={styles.textoEstado}>{erro}</p>
+                        {onTentarNovamente && (
+                            <button
+                                type="button"
+                                className={styles.btnTentarNovamente}
+                                onClick={onTentarNovamente}
+                            >
+                                <RefreshCw size={14} aria-hidden="true" />
+                                Tentar novamente
+                            </button>
+                        )}
+                    </div>
+                ) : listaExibida.length === 0 ? (
+                    <div className={styles.estadoLista}>
+                        <FolderGit2
+                            size={24}
+                            className={styles.iconeVazio}
+                            aria-hidden="true"
+                        />
+                        <p className={styles.textoEstado}>
+                            Nenhum projeto vinculado ao usuário atual.
+                        </p>
+                        <span className={styles.subtextoEstado}>
+                            Os projetos em que você estiver vinculado aparecerão
+                            aqui para seleção.
+                        </span>
+                    </div>
+                ) : (
+                    <ul className={styles.listaAmbientes}>
+                        {listaExibida.map((item) => {
+                            const idNumerico = item.projetoId;
+                            const selecionavel =
+                                typeof idNumerico === "number" &&
+                                idNumerico > 0 &&
+                                Boolean(onSelecionarProjeto);
+                            const estaSelecionado =
+                                typeof idNumerico === "number" &&
+                                projetoSelecionadoId !== null &&
+                                idNumerico === projetoSelecionadoId;
 
-                            <div className={styles.infoDireita}>
-                                <span
-                                    className={`${styles.badgeStatus} ${
-                                        MAPA_CLASSES_BADGE[item.variante]
-                                    }`}
+                            return (
+                                <li
+                                    key={item.id}
+                                    className={styles.itemAmbiente}
                                 >
-                                    {item.exibirPonto && (
-                                        <span
-                                            className={styles.pontoStatus}
-                                            aria-hidden="true"
+                                    {selecionavel ? (
+                                        <button
+                                            type="button"
+                                            className={`${styles.subCardAmbiente} ${styles.subCardAmbienteClicavel} ${estaSelecionado
+                                                    ? styles.subCardAmbienteAtivo
+                                                    : ""
+                                                }`}
+                                            aria-pressed={estaSelecionado}
+                                            onClick={() =>
+                                                onSelecionarProjeto?.(
+                                                    idNumerico
+                                                )
+                                            }
                                         >
-                                            ●
-                                        </span>
+                                            {renderConteudoItem(item)}
+                                        </button>
+                                    ) : (
+                                        <div
+                                            className={`${styles.subCardAmbiente} ${estaSelecionado
+                                                    ? styles.subCardAmbienteAtivo
+                                                    : ""
+                                                }`}
+                                        >
+                                            {renderConteudoItem(item)}
+                                        </div>
                                     )}
-                                    {item.statusTexto}
-                                </span>
-                                <span className={styles.detalheStatus}>
-                                    {item.detalheSecundario}
-                                </span>
-                            </div>
-                        </li>
-                    ))}
-                </ul>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                )}
             </CardContent>
         </Card>
     );

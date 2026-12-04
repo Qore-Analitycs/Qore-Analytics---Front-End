@@ -14,7 +14,12 @@
 }
 
 .expandida {
-    width: 220px;
+    width: 240px;
+}
+
+.mobileHeader,
+.overlayMobile {
+    display: none;
 }
 
 /* ==========================================
@@ -73,8 +78,9 @@
 
 .marcaTexto {
     font-family: "Montserrat", sans-serif;
-    font-size: 15px;
+    font-size: var(--fonte-corpo);
     font-weight: var(--peso-bold);
+    line-height: var(--lh-titulo);
     color: var(--branco);
     letter-spacing: 0.02em;
 }
@@ -112,7 +118,7 @@
     display: flex;
     align-items: center;
     width: 100%;
-    height: 44px;
+    height: 46px;
     text-decoration: none;
     color: #D8DADC;
     position: relative;
@@ -143,17 +149,18 @@
 .iconeWrapper {
     width: 64px;
     min-width: 64px;
-    height: 44px;
+    height: 46px;
     display: flex;
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    font-size: 1.15rem;
+    font-size: var(--fonte-botao);
 }
 
 .span {
-    font-size: 14px;
+    font-size: var(--fonte-compacta);
     font-weight: var(--peso-500);
+    line-height: var(--lh-compacto);
     white-space: nowrap;
     opacity: 0;
     transform: translateX(-6px);
@@ -217,8 +224,9 @@
     border-radius: 50%;
     background-color: var(--laranja);
     color: var(--branco);
-    font-size: 13px;
+    font-size: var(--fonte-pequena);
     font-weight: var(--peso-bold);
+    line-height: 1;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -244,15 +252,122 @@
 
 .nomePerfil {
     color: #D8DADC;
-    font-size: 13.5px;
+    font-size: var(--fonte-compacta);
     font-weight: var(--peso-semibold);
     margin: 0;
-    line-height: 1.25;
+    line-height: var(--lh-compacto);
 }
 
 .cargoPerfil {
     color: var(--laranja);
-    font-size: 12px;
+    font-size: var(--fonte-pequena);
     font-weight: var(--peso-normal);
-    line-height: 1.25;
+    line-height: var(--lh-compacto);
+}
+
+/* ==========================================
+   RESPONSIVIDADE (MENU DESCE NA VERTICAL NO MOBILE)
+   ========================================== */
+@media (max-width: 768px) {
+    /* Barra fixa no topo do mobile */
+    .mobileHeader {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 60px;
+        background-color: var(--cinza-escuro);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 16px;
+        box-sizing: border-box;
+        z-index: 1001;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .mobileMarca {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .btnHamburguer {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 40px;
+        height: 40px;
+        border-radius: 8px;
+        border: none;
+        background-color: rgba(255, 255, 255, 0.08);
+        color: var(--branco);
+        cursor: pointer;
+    }
+
+    .btnHamburguer:hover {
+        background-color: rgba(232, 122, 17, 0.2);
+        color: var(--laranja);
+    }
+
+    /* Overlay abaixo do menu */
+    .overlayMobile {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background-color: rgba(0, 0, 0, 0.5);
+        backdrop-filter: blur(2px);
+        z-index: 999;
+    }
+
+    /* Menu que desce na vertical logo abaixo do header (top: 60px) */
+    .sideBar {
+        position: fixed;
+        top: 60px;
+        left: 0;
+        right: 0;
+        width: 100%;
+        height: auto;
+        max-height: 0;
+        padding: 0;
+        opacity: 0;
+        pointer-events: none;
+        overflow: hidden;
+        z-index: 1000;
+        border-radius: 0 0 16px 16px;
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+        transition:
+            max-height 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+            padding 0.32s cubic-bezier(0.4, 0, 0.2, 1),
+            opacity 0.22s ease;
+    }
+
+    .mobileAberta {
+        max-height: calc(100dvh - 60px);
+        padding: 12px 0 20px;
+        opacity: 1;
+        pointer-events: auto;
+        overflow-y: auto;
+    }
+
+    /* Oculta o cabeçalho duplicado interno, pois a logo já está no mobileHeader */
+    .topoCabecalho {
+        display: none;
+    }
+
+    .parteSuperior {
+        gap: 0;
+    }
+
+    /* Exibe os labels e dados de perfil dentro do menu aberto */
+    .sideBar .span,
+    .sideBar .informacoesPerfil {
+        opacity: 1;
+        transform: translateX(0);
+        pointer-events: auto;
+    }
+
+    .containerPerfil {
+        margin-top: 12px;
+    }
 }

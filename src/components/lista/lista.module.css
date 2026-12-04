@@ -17,13 +17,14 @@
     border-collapse: separate;
     border-spacing: 0 8px;
     width: 100%;
-    min-width: 820px;
+    min-width: 860px;
 }
 
 .tabelaLista th {
     font-family: "Montserrat", sans-serif;
-    font-size: 12px;
+    font-size: var(--fonte-pequena);
     font-weight: var(--peso-semibold, 600);
+    line-height: var(--lh-compacto);
     color: #475E7C;
     text-transform: uppercase;
     letter-spacing: 0.05em;
@@ -41,7 +42,8 @@
     text-align: center;
     vertical-align: middle;
     font-family: "Montserrat", sans-serif;
-    font-size: 14px;
+    font-size: var(--fonte-corpo);
+    line-height: var(--lh-compacto);
     color: #2D3133;
     border-top: 1px solid #EDF2F7;
     border-bottom: 1px solid #EDF2F7;
@@ -61,4 +63,89 @@
 
 .linhaDivisoria {
     display: none;
+}
+
+.linhaEstado td {
+    border: 1px dashed #CBD5E1 !important;
+    border-radius: 8px;
+    background-color: #F8FAFC;
+}
+
+.celulaEstado {
+    padding: 32px 16px !important;
+    text-align: center;
+    color: #64748B !important;
+    font-family: "Montserrat", sans-serif;
+    font-size: var(--fonte-corpo);
+    line-height: var(--lh-corpo);
+}
+
+.paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 1.5rem;
+  padding: 0.5rem 0;
+}
+
+.paginacaoBotoes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.botaoNumeroPagina {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  height: 38px;
+  padding: 0 0.75rem;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background-color: var(--cinza-escuro);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease,
+    color 0.2s ease, transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+.botaoNumeroPagina:hover:not(:disabled):not(.botaoNumeroPaginaAtivo) {
+  background-color: #1f2737;
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #f3f4f6;
+}
+
+.botaoNumeroPagina:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.botaoNumeroPaginaAtivo {
+  background-color: var(--laranja);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+  cursor: default;
+}
+
+.botaoNumeroPagina:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.paginacaoReticencias {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 28px;
+  height: 38px;
+  color: #6b7280;
+  font-size: 0.875rem;
+  letter-spacing: 0.05em;
+  user-select: none;
 }

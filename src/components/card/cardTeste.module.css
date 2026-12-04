@@ -27,8 +27,9 @@
 .titulo {
     margin: 0;
     font-family: "Montserrat", sans-serif;
-    font-size: 13.5px;
+    font-size: var(--fonte-compacta);
     font-weight: var(--peso-semibold, 600);
+    line-height: var(--lh-compacto);
     color: #475E7C;
 }
 
@@ -37,38 +38,24 @@
     align-items: center;
     justify-content: center;
     color: var(--cor-destaque, var(--laranja, #E87A11));
-    font-size: 15px;
+    font-size: var(--fonte-padrao);
+    flex-shrink: 0;
 }
 
 .valor {
     display: block;
     font-family: "Montserrat", sans-serif;
-    font-size: 30px;
+    font-size: var(--fonte-metrica);
     font-weight: var(--peso-bold, 700);
     color: #2D3133;
-    line-height: 1.15;
+    line-height: var(--lh-justo);
     margin: 4px 0;
     letter-spacing: -0.02em;
 }
 
-.parametros {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-family: "Montserrat", sans-serif;
-    font-size: 12.5px;
-}
-
-.iconeTendencia,
-.porcentagem {
-    color: var(--cor-destaque, var(--laranja, #E87A11));
-    font-weight: var(--peso-semibold, 600);
-    display: inline-flex;
-    align-items: center;
-    gap: 3px;
-}
-
 .comparacao {
+    font-size: var(--fonte-pequena);
+    line-height: var(--lh-compacto);
     color: #64748B;
     font-weight: var(--peso-normal, 400);
 }
@@ -88,4 +75,15 @@
 
 .varianteAzul {
     --cor-destaque: #2563EB;
+}
+
+@media (max-width: 768px) {
+    .card {
+        padding: 16px 18px;
+        flex-shrink: 0;
+    }
+
+    .card:hover {
+        transform: none;
+    }
 }

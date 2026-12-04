@@ -1,69 +1,74 @@
-import React from "react";
+import React, { useMemo } from "react";
+import type { HistoricoExecucao } from "@/@types/historico";
+import { useMetricasTestes } from "@/hooks/useMetricasTestes";
 import CardTeste, { CardTesteProps } from "./cardTeste";
 import styles from "./card2.module.css";
 
 export { CardTeste };
 export type { CardTesteProps };
 
-const TESTES_PADRAO: CardTesteProps[] = [
-    {
-        title: "Total de Testes Executados",
-        value: "19.280",
-        percentage: "+15%",
-        comparisonText: "em relação ao último mês",
-        icon: <i className="fa-solid fa-list-ul" />,
-        trendIcon: <i className="fa-solid fa-arrow-trend-up" />,
-        variant: "laranja",
-    },
-    {
-        title: "Testes Aprovados",
-        value: "18.140",
-        percentage: "+8%",
-        comparisonText: "em relação ao último mês",
-        icon: <i className="fa-solid fa-check" />,
-        trendIcon: <i className="fa-solid fa-arrow-trend-up" />,
-        variant: "verde",
-    },
-    {
-        title: "Falhas Detectadas",
-        value: "1.140",
-        percentage: "-4%",
-        comparisonText: "em relação ao último mês",
-        icon: <i className="fa-solid fa-bug" />,
-        trendIcon: <i className="fa-solid fa-arrow-trend-down" />,
-        variant: "vermelho",
-    },
-    {
-        title: "Cobertura de Código",
-        value: "94,2%",
-        percentage: "+2.1%",
-        comparisonText: "em relação ao último mês",
-        icon: <i className="fa-solid fa-shield-halved" />,
-        trendIcon: <i className="fa-solid fa-arrow-trend-up" />,
-        variant: "azul",
-    },
-];
-
 type CardsTestesGridProps = {
-    cards?: CardTesteProps[];
-    className?: string;
+  cards?: CardTesteProps[];
+  itens?: HistoricoExecucao[];
+  carregando?: boolean;
+  className?: string;
 };
 
 export default function CardsTestes({
-    cards = TESTES_PADRAO,
-    className = "",
+  cards,
+  itens,
+  carregando: carregandoExterno,
+  className = "",
 }: CardsTestesGridProps) {
-    return (
-        <section
-            className={`${styles.gradeCards} ${className}`.trim()}
-            aria-label="Indicadores de Testes"
-        >
-            {cards.map((item, index) => (
-                <CardTeste
-                    key={`${item.title || item.titulo || "card-teste"}-${index}`}
-                    {...item}
-                />
-            ))}
-        </section>
-    );
+  const { metricas, carregando } = useMetricasTestes({
+    itens,
+    carregando: carregandoExterno,
+  });
+
+  const cardsRenderizados = useMemo<CardTesteProps[]>(() => {
+    if (cards) return cards;
+
+    const placeholder = carregando && metricas.totalTestesExecutados === 0;
+
+    return [
+      {
+        title: "Total de Testes Executados",
+        value: placeholder ? "..." : metricas.totalFormatado,
+        icon: <i className="fa-solid fa-list-ul" />,
+        variant: "laranja",
+      },
+      {
+        title: "Testes Aprovados",
+        value: placeholder ? "..." : metricas.aprovadosFormatado,
+        icon: <i className="fa-solid fa-check" />,
+        variant: "verde",
+      },
+      {
+        title: "Falhas Detectadas",
+        value: placeholder ? "..." : metricas.falhasFormatado,
+        icon: <i className="fa-solid fa-bug" />,
+        variant: "vermelho",
+      },
+      {
+        title: "Cobertura de Código",
+        value: placeholder ? "..." : metricas.coberturaFormatada,
+        icon: <i className="fa-solid fa-shield-halved" />,
+        variant: "azul",
+      },
+    ];
+  }, [cards, carregando, metricas]);
+
+  return (
+    <section
+      className={`${styles.gradeCards} ${className}`.trim()}
+      aria-label="Indicadores de Testes"
+    >
+      {cardsRenderizados.map((item, index) => (
+        <CardTeste
+          key={`${item.title || item.titulo || "card-teste"}-${index}`}
+          {...item}
+        />
+      ))}
+    </section>
+  );
 }

@@ -1,9 +1,14 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/router";
-import { PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import styles from "./sideBar.module.css";
 import ModalPerfil from "../ModalPerfil/ModalPerfil";
+import { useSessaoUsuario } from "@/contexts/SessaoContext";
+import {
+  normalizarCargo,
+  obterItensMenuPermitidos,
+} from "@/services/permissoes";
 
 export type SideBarProps = {
   expandida?: boolean;
@@ -11,38 +16,14 @@ export type SideBarProps = {
   avatarUrl?: string;
   nomeUsuario?: string;
   cargoUsuario?: string;
+  aberto?: boolean;
+  onFechar?: () => void;
 };
 
-const ITENS_NAVEGACAO = [
-  {
-    id: "painel",
-    label: "Painel",
-    href: "/dashboard",
-    icone: "fa-solid fa-chart-line",
-  },
-  {
-    id: "criacaoDeTeste",
-    label: "Criação de Teste",
-    href: "/criacaoDeTeste",
-    icone: "fa-solid fa-clipboard",
-  },
-  {
-    id: "historico",
-    label: "Histórico",
-    href: "/historico",
-    icone: "fa-solid fa-list",
-  },
-  {
-    id: "usuarioPermissoes",
-    label: "Usuário / Permissões",
-    href: "/usuarioPermissoes",
-    icone: "fa-solid fa-users",
-  },
-];
-
 const obterIniciais = (nome: string) => {
-  const partes = nome.trim().split(/\s+/);
-  if (partes.length === 0) return "QA";
+  const nomeLimpo = nome.trim();
+  if (!nomeLimpo) return "QA";
+  const partes = nomeLimpo.split(/\s+/);
   if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
   return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
 };
@@ -51,16 +32,38 @@ export default function SideBar({
   expandida,
   onExpandidaChange,
   avatarUrl,
-  nomeUsuario = "Marina Silva",
-  cargoUsuario = "QA Lead",
+  nomeUsuario = "",
+  cargoUsuario = "",
+  aberto,
+  onFechar,
 }: SideBarProps) {
   const router = useRouter();
+  const { usuario, perfil, carregando, atualizarSessao } = useSessaoUsuario();
   const [expandidaInterna, setExpandidaInterna] = useState(false);
   const [fixada, setFixada] = useState(false);
-
+  const [menuMobileAbertoInterno, setMenuMobileAbertoInterno] = useState(false);
   const [modalAberto, setModalAberto] = useState(false);
 
   const estaExpandida = expandida !== undefined ? expandida : expandidaInterna;
+  const menuMobileAberto =
+    aberto !== undefined ? aberto : menuMobileAbertoInterno;
+
+  const fecharMenuMobile = () => {
+    if (aberto === undefined) {
+      setMenuMobileAbertoInterno(false);
+    }
+    onFechar?.();
+  };
+
+  const alternarMenuMobile = () => {
+    if (menuMobileAberto) {
+      fecharMenuMobile();
+    } else if (aberto === undefined) {
+      setMenuMobileAbertoInterno(true);
+    }
+  };
+
+  const perfilEfetivo = perfil ?? normalizarCargo(cargoUsuario);
 
   const definirExpandida = (novoValor: boolean) => {
     if (expandida === undefined) {
@@ -87,10 +90,66 @@ export default function SideBar({
     definirExpandida(proximoEstado);
   };
 
+  useEffect(() => {
+    const handleRouteChange = () => {
+      if (aberto === undefined) {
+        setMenuMobileAbertoInterno(false);
+      }
+      onFechar?.();
+    };
+
+    router.events.on("routeChangeComplete", handleRouteChange);
+    return () => {
+      router.events.off("routeChangeComplete", handleRouteChange);
+    };
+  }, [aberto, onFechar, router.events]);
+
+  const itensPermitidos = carregando
+    ? []
+    : obterItensMenuPermitidos(perfilEfetivo);
+
+  const nome = usuario?.nome || nomeUsuario;
+  const cargo = usuario?.cargoTexto || cargoUsuario;
+  const nomeExibicao = nome || (carregando ? "Carregando..." : "Usuário");
+  const cargoExibicao = cargo || (carregando ? "" : "Cargo não informado");
+  const fotoExibicao = usuario?.pathFoto || avatarUrl;
+
   return (
     <>
+      {/* Barra fixa no topo exclusiva do Mobile */}
+      <header className={styles.mobileHeader}>
+        <div className={styles.mobileMarca}>
+          <img
+            src="/imgs/LogoMinimalista.png"
+            alt="Qore Analytics"
+            className={styles.logoImg}
+          />
+          <span className={styles.marcaTexto}>Qore QA</span>
+        </div>
+
+        <button
+          type="button"
+          className={styles.btnHamburguer}
+          onClick={alternarMenuMobile}
+          aria-label={menuMobileAberto ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={menuMobileAberto}
+        >
+          {menuMobileAberto ? <X size={22} /> : <Menu size={22} />}
+        </button>
+      </header>
+
+      {/* Overlay escuro abaixo do menu quando aberto no mobile */}
+      {menuMobileAberto && (
+        <div
+          className={styles.overlayMobile}
+          onClick={fecharMenuMobile}
+          aria-hidden="true"
+        />
+      )}
+
       <aside
-        className={`${styles.sideBar} ${estaExpandida ? styles.expandida : ""}`}
+        className={`${styles.sideBar} ${estaExpandida ? styles.expandida : ""} ${menuMobileAberto ? styles.mobileAberta : ""
+          }`}
         onMouseEnter={handleMouseEnter}
         onMouseLeave={handleMouseLeave}
         aria-label="Barra lateral de navegação"
@@ -129,7 +188,7 @@ export default function SideBar({
           </div>
 
           <nav className={styles.navegacao}>
-            {ITENS_NAVEGACAO.map((item) => {
+            {itensPermitidos.map((item) => {
               const ehAtivo =
                 item.href !== "#" && router.pathname === item.href;
 
@@ -138,11 +197,14 @@ export default function SideBar({
                   key={item.id}
                   href={item.href}
                   onClick={(e) => {
-                    if (item.href === "#") e.preventDefault();
+                    if (item.href === "#") {
+                      e.preventDefault();
+                      return;
+                    }
+                    fecharMenuMobile();
                   }}
-                  className={`${styles.link} ${
-                    ehAtivo ? styles.linkAtivo : ""
-                  }`}
+                  className={`${styles.link} ${ehAtivo ? styles.linkAtivo : ""
+                    }`}
                   title={!estaExpandida ? item.label : undefined}
                 >
                   <span className={styles.iconeWrapper} aria-hidden="true">
@@ -155,37 +217,46 @@ export default function SideBar({
           </nav>
         </div>
 
-        <div className={styles.containerPerfil} onClick={() => setModalAberto(true)}>
+        <div
+          className={styles.containerPerfil}
+          onClick={() => {
+            fecharMenuMobile();
+            setModalAberto(true);
+          }}
+        >
           <hr className={styles.linhaPerfil} />
           <a
             href="#perfil"
             onClick={(e) => e.preventDefault()}
             className={styles.perfilLink}
-            title={!estaExpandida ? nomeUsuario : undefined}
+            title={!estaExpandida ? nomeExibicao : undefined}
           >
             <div className={styles.perfil}>
-              {avatarUrl ? (
+              {fotoExibicao ? (
                 <img
-                  src={avatarUrl}
-                  alt={nomeUsuario}
+                  src={fotoExibicao}
+                  alt={nomeExibicao}
                   className={styles.avatarImg}
                 />
               ) : (
                 <span className={styles.avatarFallback} aria-hidden="true">
-                  {obterIniciais(nomeUsuario)}
+                  {obterIniciais(nome)}
                 </span>
               )}
             </div>
             <div className={styles.informacoesPerfil}>
-              <span className={styles.nomePerfil}>{nomeUsuario}</span>
-              <span className={styles.cargoPerfil}>{cargoUsuario}</span>
+              <span className={styles.nomePerfil}>{nomeExibicao}</span>
+              <span className={styles.cargoPerfil}>{cargoExibicao}</span>
             </div>
           </a>
         </div>
       </aside>
       <ModalPerfil
         aberto={modalAberto}
-        onFechar={() => setModalAberto(false)}
+        onFechar={() => {
+          setModalAberto(false);
+          void atualizarSessao();
+        }}
       />
     </>
   );

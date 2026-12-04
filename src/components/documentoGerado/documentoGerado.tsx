@@ -3,7 +3,7 @@ import ScriptHeader from "./ScriptHeader/ScriptHeader";
 import TestMetadata from "./TestMetadata/TestMetadata";
 import ConditionList from "./ConditionList/ConditionList";
 import ValidationTable from "./ValidationTable/ValidationTable";
-import { ItemCondicao, PassoValidacao, ResumoRoteiro } from "./types";
+import { DadosRoteiro, ItemCondicao, PassoValidacao, ResumoRoteiro } from "./types";
 import styles from "./documentoGerado.module.css";
 
 const MOCK_PRE_CONDICOES: ItemCondicao[] = [
@@ -24,8 +24,6 @@ const MOCK_CRITERIOS_ACEITACAO: ItemCondicao[] = [
 
 const MOCK_RESUMO: ResumoRoteiro = {
     focoTeste: "Caminho Feliz",
-    arquivosAlterados: "X Arquivos alterados",
-    impacto: "Médio",
 };
 
 const PASSOS_MOCK_INICIAIS: PassoValidacao[] = [
@@ -72,8 +70,7 @@ type DocumentoGeradoProps = {
     carregandoIA?: boolean;
     readOnly?: boolean;
     mode?: "edit" | "view";
-    onAssinarRoteiro?: (passos: PassoValidacao[]) => void;
-    onExecutarTesteIA?: (passos: PassoValidacao[]) => void;
+    onExecutarTesteIA?: (passos: PassoValidacao[], dadosRoteiro?: DadosRoteiro) => void;
 };
 
 const DocumentoGerado = ({
@@ -88,7 +85,6 @@ const DocumentoGerado = ({
     carregandoIA = false,
     readOnly = false,
     mode = "edit",
-    onAssinarRoteiro,
     onExecutarTesteIA,
 }: DocumentoGeradoProps) => {
     const isReadOnly = readOnly || mode === "view";
@@ -97,6 +93,17 @@ const DocumentoGerado = ({
     const [preCondicoes, setPreCondicoes] = useState<ItemCondicao[]>(preCondicoesIniciais);
     const [criterios, setCriterios] = useState<ItemCondicao[]>(criteriosIniciais);
     const [passos, setPassos] = useState<PassoValidacao[]>(passosIniciais);
+
+    const montarDadosRoteiro = (): DadosRoteiro => ({
+        titulo,
+        commit: commitInicial,
+        autor: autorInicial,
+        data: dataInicial,
+        resumo,
+        preCondicoes,
+        criteriosAceitacao: criterios,
+        passos,
+    });
 
     if (isReadOnly) {
         return (
@@ -148,8 +155,7 @@ const DocumentoGerado = ({
                 carregandoIA={carregandoIA}
                 readOnly={isReadOnly}
                 mode={mode}
-                onAssinarRoteiro={() => onAssinarRoteiro?.(passos)}
-                onExecutarTesteIA={() => onExecutarTesteIA?.(passos)}
+                onExecutarTesteIA={() => onExecutarTesteIA?.(passos, montarDadosRoteiro())}
             />
         </article>
     );

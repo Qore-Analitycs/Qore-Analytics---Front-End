@@ -1,9 +1,12 @@
 .container {
     width: 100%;
     max-width: 1520px;
+    margin: 0 auto;
     display: flex;
     flex-direction: column;
     gap: 28px;
+    box-sizing: border-box;
+    min-width: 0;
 }
 
 .superior {
@@ -20,13 +23,14 @@
     flex-direction: column;
     gap: 6px;
     flex: 1;
-    min-width: 280px;
+    min-width: 0;
 }
 
 .categoriaMenor {
     font-family: "Montserrat", sans-serif;
-    font-size: 14px;
+    font-size: var(--fonte-compacta);
     font-weight: var(--peso-semibold, 600);
+    line-height: var(--lh-compacto);
     color: #475E7C;
     margin: 0;
 }
@@ -34,19 +38,20 @@
 .titulo {
     font-family: "Montserrat", sans-serif;
     font-weight: var(--peso-bold, 700);
-    font-size: var(--fonte-titulo, 40px);
+    font-size: var(--fonte-titulo);
     color: #2D3133;
     margin: 0;
-    line-height: 1.15;
+    line-height: var(--lh-justo);
+    word-break: break-word;
 }
 
 .descricaoPagina {
     font-family: "Montserrat", sans-serif;
-    font-size: 15px;
+    font-size: var(--fonte-padrao);
     font-weight: var(--peso-normal, 400);
     color: #475569;
     margin: 0;
-    line-height: 1.5;
+    line-height: var(--lh-corpo);
     max-width: 800px;
 }
 
@@ -62,24 +67,65 @@
     min-width: 160px;
 }
 
-@media (max-width: 768px) {
+/* ==========================================
+   TABLETS E TELAS MÉDIAS (<= 1024px)
+   ========================================== */
+@media (max-width: 1024px) {
+    .container {
+        gap: 22px;
+    }
+
     .superior {
-        flex-direction: column;
-        align-items: stretch;
+        align-items: center;
+        gap: 16px;
     }
 
     .titulo {
-        font-size: 28px;
+        font-size: clamp(1.5rem, 3vw, var(--fonte-titulo));
+    }
+}
+
+/* ==========================================
+   MOBILE (<= 768px)
+   ========================================== */
+@media (max-width: 768px) {
+    .container {
+        gap: 20px;
+    }
+
+    .superior {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+    }
+
+    .superiorTexto {
+        display: none;
     }
 
     .botoes {
         width: 100%;
-        justify-content: flex-start;
+        justify-content: stretch;
         flex-wrap: wrap;
+        gap: 12px;
     }
 
     .containerBotao {
-        flex: 1;
-        min-width: 140px;
+        width: 100%;
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+}
+
+/* ==========================================
+   CELULARES PEQUENOS (<= 420px)
+   ========================================== */
+@media (max-width: 420px) {
+    .container {
+        gap: 16px;
+
+        .containerBotao {
+            margin-top: 60px;
+        }
     }
 }

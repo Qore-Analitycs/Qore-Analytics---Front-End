@@ -1,4 +1,9 @@
 import React, { useState } from "react";
+import type { AssinarExecucaoResponse } from "@/@types/playwright";
+import ModalAssinatura, {
+    type DadosAssinanteAssinatura,
+} from "@/components/modalAssinatura/ModalAssinatura";
+import { toastInfo } from "@/utils/toast";
 import Botao from "../botao/botao";
 import ResultSummary from "./ResultSummary/ResultSummary";
 import ResultStepList from "./ResultStepList/ResultStepList";
@@ -7,19 +12,26 @@ import styles from "./testResult.module.css";
 
 export type TestResultProps = {
     resultado: DadosResultadoTeste;
+    execucaoId?: number | null;
+    tituloDocumento?: string;
+    assinante?: DadosAssinanteAssinatura;
     readOnly?: boolean;
     mode?: "edit" | "view";
-    onExportarRelatorio?: (resultado: DadosResultadoTeste) => void;
+    onAssinado?: (avaliacao: AssinarExecucaoResponse) => void;
 };
 
 const TestResult = ({
     resultado,
+    execucaoId = null,
+    tituloDocumento,
+    assinante,
     readOnly = false,
     mode = "edit",
-    onExportarRelatorio,
+    onAssinado,
 }: TestResultProps) => {
     const isReadOnly = readOnly || mode === "view";
     const [filtroAtivo, setFiltroAtivo] = useState<FiltroResultado>("TODOS");
+    const [modalAssinaturaAberto, setModalAssinaturaAberto] = useState(false);
 
     const total = resultado.passos.length;
     const passaram = resultado.passos.filter(
@@ -27,6 +39,17 @@ const TestResult = ({
     ).length;
     const naoPassaram = total - passaram;
     const taxaSucesso = total > 0 ? Math.round((passaram / total) * 100) : 0;
+
+    const handleAbrirModalAssinatura = () => {
+        if (!execucaoId || execucaoId <= 0) {
+            toastInfo(
+                "Execute o teste com IA primeiro para gerar a execução e liberar a assinatura do documento."
+            );
+            return;
+        }
+
+        setModalAssinaturaAberto(true);
+    };
 
     return (
         <section className={styles.folhaSulfite} aria-label="Resultado do Teste">
@@ -78,17 +101,28 @@ const TestResult = ({
             />
 
             {!isReadOnly && (
-                <footer className={styles.rodape}>
-                    <div className={styles.botaoWrapper}>
-                        <Botao
-                            type="button"
-                            texto="Exportar Relatório"
-                            variante="laranja"
-                            tamanho="compacto"
-                            onPress={() => onExportarRelatorio?.(resultado)}
-                        />
-                    </div>
-                </footer>
+                <>
+                    <footer className={styles.rodape}>
+                        <div className={styles.botaoWrapper}>
+                            <Botao
+                                type="button"
+                                texto="Assinar Roteiro"
+                                variante="laranja"
+                                tamanho="compacto"
+                                onPress={handleAbrirModalAssinatura}
+                            />
+                        </div>
+                    </footer>
+
+                    <ModalAssinatura
+                        isOpen={modalAssinaturaAberto}
+                        onClose={() => setModalAssinaturaAberto(false)}
+                        execucaoId={execucaoId}
+                        tituloDocumento={tituloDocumento}
+                        assinante={assinante}
+                        onAssinado={onAssinado}
+                    />
+                </>
             )}
         </section>
     );
