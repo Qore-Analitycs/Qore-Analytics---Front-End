@@ -15,6 +15,7 @@ import ModalAssinatura from "@/components/modalAssinatura/ModalAssinatura";
 import styles from "./detalhesTeste.module.css";
 import { useRouter } from "next/router";
 import useDetalhesTeste from "@/hooks/useDetalhesTeste";
+import { resolverUrlEvidencia } from "@/services/api";
 import type { Passo } from "@/@types/execucaoDetalhe";
 import type { AvaliacaoDodDto } from "@/@types/playwright";
 
@@ -23,40 +24,34 @@ const STATUS_APROVADO = ["PASSOU", "APROVADO", "PASSED", "SUCESSO"];
 const normalizarStatus = (status: string): "PASSOU" | "NAO_PASSOU" =>
     STATUS_APROVADO.includes(status?.toUpperCase()) ? "PASSOU" : "NAO_PASSOU";
 
-const formatarDataExecucao = (dataIso?: string | null): string => {
-    if (!dataIso?.trim()) return "—";
-    const data = new Date(dataIso.trim());
-    if (Number.isNaN(data.getTime())) return "—";
-
-    const partes = new Intl.DateTimeFormat("pt-BR", {
-        day: "2-digit",
-        month: "long",
-        year: "numeric",
-        hour: "2-digit",
-        minute: "2-digit",
-    }).formatToParts(data);
-
-    const obter = (tipo: Intl.DateTimeFormatPartTypes) =>
-        partes.find((parte) => parte.type === tipo)?.value ?? "";
-
-    const dia = obter("day");
-    const mesBruto = obter("month");
-    const mes = mesBruto
-        ? mesBruto.charAt(0).toUpperCase() + mesBruto.slice(1)
-        : "";
-    const ano = obter("year");
-    const hora = obter("hour");
-    const minuto = obter("minute");
-
-    return `${dia} de ${mes} ${ano}, ${hora}:${minuto}`;
-};
-
 const formatarDuracao = (ms: number): string => {
     if (ms < 1000) return `${ms}ms`;
     const s = ms / 1000;
     if (s < 60) return `${s.toFixed(1)}s`;
     const min = Math.floor(s / 60);
     return `${min}min ${Math.round(s % 60)}s`;
+};
+
+const formatarDataHoraExecucao = (isoData?: string | null): string => {
+    if (!isoData) return "";
+    const data = new Date(isoData);
+    if (Number.isNaN(data.getTime())) return "";
+
+    const dataFormatada = new Intl.DateTimeFormat("pt-BR", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+        timeZone: "America/Sao_Paulo",
+    }).format(data);
+
+    const horaFormatada = new Intl.DateTimeFormat("pt-BR", {
+        hour: "2-digit",
+        minute: "2-digit",
+        hour12: false,
+        timeZone: "America/Sao_Paulo",
+    }).format(data);
+
+    return `${dataFormatada}, ${horaFormatada} BRT`;
 };
 
 const adaptarPasso = (p: Passo, index: number): ResultadoPasso => {
@@ -76,7 +71,8 @@ const adaptarPasso = (p: Passo, index: number): ResultadoPasso => {
             ...(p.tipo ? [p.tipo] : []),
             ...(p.criterioMinimo ? ["Critério mínimo"] : []),
         ],
-        screenshot: p.screenshotDepoisUrl,
+        screenshotAntes: resolverUrlEvidencia(p.screenshotAntesUrl),
+        screenshotDepois: resolverUrlEvidencia(p.screenshotDepoisUrl),
     };
 };
 
@@ -110,18 +106,11 @@ export interface DetalheTesteProps {
 export default function DetalhesTestePage({
     testeId,
     tituloTeste,
-    events = MARCADORES_SESSAO_PADRAO,
+    events,
     sessionTitle = "Gravação Contínua da Sessão Web",
     timestampLabel,
-    runnerInfo = {
-        version: "PLAYWRIGHT_RUNNER_v1.42",
-        resolution: "1280x720",
-        url: "https://app.empresa.com.br/checkout/pagamento-seguro",
-    },
-
+    runnerInfo,
 }: DetalheTesteProps) {
-    const sufixoId = testeId ? ` #${testeId.replace(/^#+/, "")}` : "";
-
     const router = useRouter();
     const rawId = router.query.id;
     const id = Array.isArray(rawId) ? rawId[0] ?? "" : rawId ?? "";
@@ -129,11 +118,50 @@ export default function DetalhesTestePage({
     const { testes, setTestes, urlVideo } = useDetalhesTeste(router.isReady ? id : "");
     const [modalAssinarAberto, setModalAssinarAberto] = useState(false);
 
+    const execucaoIdExibido =
+        testeId?.replace(/^#+/, "").trim() ||
+        (testes?.execucaoId ? String(testes.execucaoId) : "") ||
+        id.replace(/^#+/, "").trim();
+    const sufixoId = execucaoIdExibido ? ` #${execucaoIdExibido}` : "";
+    const tituloExibido = tituloTeste || testes?.titulo || "";
+
+    const timestampExibido = useMemo(() => {
+        if (timestampLabel?.trim()) return timestampLabel;
+        if (!testes) return "Carregando data...";
+        return (
+            formatarDataHoraExecucao(testes.iniciadoEm || testes.finalizadoEm) ||
+            "Data não informada"
+        );
+    }, [testes, timestampLabel]);
+
+    const runnerInfoFinal = useMemo(
+        () => ({
+            version: runnerInfo?.version || "PLAYWRIGHT_RUNNER",
+            resolution: runnerInfo?.resolution || "1280x720",
+            url: testes?.urlAlvo || runnerInfo?.url || "",
+        }),
+        [runnerInfo, testes]
+    );
+
+    const marcadoresVideo = useMemo<MarcadorEventoSessao[]>(() => {
+        if (events) return events;
+        if (!testes?.passos || testes.passos.length === 0) {
+            return MARCADORES_SESSAO_PADRAO;
+        }
+        return testes.passos.map((passo, index) => ({
+            id: String(passo.id || index + 1),
+            timestamp: Math.max(0, (passo.timestampRelativoMs || 0) / 1000),
+            rotulo: passo.acao || passo.tipo || `Passo ${index + 1}`,
+            detalheAcao: passo.alvo || passo.titulo,
+            resumoContextual: passo.diagnostico || passo.descricao || passo.titulo,
+        }));
+    }, [events, testes]);
+
     const execucaoIdNumerico = useMemo(() => {
         if (testes?.execucaoId) return testes.execucaoId;
         const parsed = Number(id.replace(/^#+/, "").trim());
         return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
-    }, [id, testes?.execucaoId]);
+    }, [id, testes]);
 
     const avaliacaoDod = testes?.avaliacaoDod ?? null;
     const estaAssinado = Boolean(
@@ -178,12 +206,6 @@ export default function DetalhesTestePage({
         [testes]
     );
 
-    const dataSessaoFormatada = useMemo(() => {
-        if (timestampLabel) return timestampLabel;
-        if (!testes) return "Carregando data...";
-        return formatarDataExecucao(testes.iniciadoEm || testes.finalizadoEm);
-    }, [testes, timestampLabel]);
-
     if (!router.isReady) return null;
 
     const componenteResultad = !resultadoTeste ? <>
@@ -205,10 +227,10 @@ export default function DetalhesTestePage({
                 {/* 1. Cabeçalho da Página */}
                 <header className={styles.cabecalhoPagina}>
                     <div className={styles.textosCabecalho}>
-                        {testeId && (
+                        {execucaoIdExibido && (
                             <span className={styles.categoriaPagina}>
-                                Execução #{testeId.replace(/^#+/, "")}
-                                {tituloTeste ? ` • ${tituloTeste}` : ""}
+                                Execução #{execucaoIdExibido}
+                                {tituloExibido ? ` • ${tituloExibido}` : ""}
                             </span>
                         )}
                         <h1 className={styles.tituloRelatorio}>
@@ -220,10 +242,10 @@ export default function DetalhesTestePage({
                 {/* 2. Player de Sessão de Vídeo e Telemetria */}
                 {urlVideo && <VideoSessionPlayer
                     src={`${urlVideo}`}
-                    events={events}
+                    events={marcadoresVideo}
                     sessionTitle={sessionTitle}
-                    timestampLabel={dataSessaoFormatada}
-                    runnerInfo={runnerInfo}
+                    timestampLabel={timestampExibido}
+                    runnerInfo={runnerInfoFinal}
                 />
                 }
                 {/* 3. Roteiro Detalhado de Validação Manual (Modo Leitura) */}
@@ -241,8 +263,8 @@ export default function DetalhesTestePage({
                     estaAssinado ? (
                         <section
                             className={`${styles.bannerAssinatura} ${avaliacaoDod?.decisao === "REPROVADO_POR_QA"
-                                ? styles.bannerReprovado
-                                : styles.bannerAprovado
+                                    ? styles.bannerReprovado
+                                    : styles.bannerAprovado
                                 }`}
                             aria-label="Assinatura digital DoD"
                         >

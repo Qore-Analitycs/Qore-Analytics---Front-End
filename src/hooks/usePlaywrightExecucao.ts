@@ -16,6 +16,7 @@ import {
   extrairMensagemErroPlaywright,
   PlaywrightService,
 } from "@/services/playwrightService";
+import { resolverUrlEvidencia } from "@/services/api";
 import { toastErro, toastInfo, toastSucesso } from "@/utils/toast";
 
 const INTERVALO_POLLING_STATUS_MS = 1200;
@@ -121,6 +122,9 @@ const mapearPassoMcpParaResultado = (
     tags.push(passo.codigo);
   }
 
+  const screenshotAntes = resolverUrlEvidencia(passo.screenshotAntesUrl);
+  const screenshotDepois = resolverUrlEvidencia(passo.screenshotDepoisUrl);
+
   return {
     id: String(passo.id || index + 1),
     numero: index + 1,
@@ -132,6 +136,8 @@ const mapearPassoMcpParaResultado = (
     tempoExecucaoLabel: formatarDuracaoPasso(passo.duracaoMs || 0),
     ...(!passou && passo.erro ? { erroDetalhe: passo.erro } : {}),
     ...(tags.length > 0 ? { tags } : {}),
+    ...(screenshotAntes ? { screenshotAntes } : {}),
+    ...(screenshotDepois ? { screenshotDepois } : {}),
   };
 };
 

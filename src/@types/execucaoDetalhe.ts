@@ -69,8 +69,8 @@ export interface Passo {
     timestampRelativoMs: number
     diagnostico: string
     erro?: string
-    screenshotAntesUrl: string
-    screenshotDepoisUrl: string
+    screenshotAntesUrl?: string | null
+    screenshotDepoisUrl?: string | null
     acoes: Ac[]
 }
 

@@ -142,7 +142,7 @@ export default function VideoSessionPlayer({
     sessionTitle,
     tituloSessao = "Gravação Contínua da Sessão Web",
     timestampLabel,
-    dataExecucao = "17 de Outubro 2018, 09 : 41 BRT",
+    dataExecucao = "Data não informada",
     runnerInfo,
     resolucao = "1280x720",
     events,
