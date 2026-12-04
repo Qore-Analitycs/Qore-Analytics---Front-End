@@ -29,6 +29,7 @@ export type PromptCenarioProps = {
   descricaoInicial?: string;
   erroUrl?: string;
   erroUrlAlvo?: string;
+  erroProjeto?: string;
   erroBranch?: string;
   erroCommit?: string;
   erroDescricao?: string;
@@ -59,6 +60,7 @@ const PromptCenario = ({
   descricaoInicial = "",
   erroUrl,
   erroUrlAlvo,
+  erroProjeto,
   erroBranch,
   erroCommit,
   erroDescricao,
@@ -321,7 +323,7 @@ const PromptCenario = ({
                 placeholder={placeholderProjeto}
                 opcoes={opcoesProjetos}
                 value={projetoIdEfetivo > 0 ? String(projetoIdEfetivo) : ""}
-                erro={erroProjetos ?? undefined}
+                erro={erroProjetos ?? erroProjeto ?? undefined}
                 onChange={handleProjetoChange}
                 disabled={
                   carregando ||

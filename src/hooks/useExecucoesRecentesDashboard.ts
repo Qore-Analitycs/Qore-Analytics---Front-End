@@ -1,13 +1,21 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   ContadoresExecucoesRecentesDto,
   ExecucaoRecenteDashboardDto,
   ExecucoesRecentesResponseDto,
+  ProjetoEscopoDashboard,
 } from "@/@types/dashboard";
 import {
   DashboardService,
   extrairMensagemErroDashboard,
 } from "@/services/dashboardService";
+import {
+  consultarPorProjetosEscopo,
+  desserializarProjetosEscopo,
+  gerarChaveProjetosEscopo,
+  serializarProjetosEscopo,
+  type ResultadoPorProjeto,
+} from "@/utils/dashboardEscopo";
 
 export type StatusExecucao = "aprovada" | "falhou" | "em_execucao";
 
@@ -35,6 +43,7 @@ export type ItemExecucao = {
   testesTexto?: string | null;
   duracao: string;
   inicioRelativo: string;
+  iniciadoEmMs?: number | null;
   urlAlvo?: string | null;
   relatorioUrl?: string | null;
 };
@@ -375,6 +384,10 @@ export function normalizarItemExecucaoRecente(
     item.iniciadoEm,
     item.dataHoraExecucaoFormatada
   );
+  const iniciadoEmMsBruto = item.iniciadoEm ? Date.parse(item.iniciadoEm) : NaN;
+  const iniciadoEmMs = Number.isFinite(iniciadoEmMsBruto)
+    ? iniciadoEmMsBruto
+    : null;
 
   return {
     id: String(item.execucaoId ?? item.id ?? `exec-${indice}`),
@@ -391,6 +404,7 @@ export function normalizarItemExecucaoRecente(
     testesTexto,
     duracao,
     inicioRelativo,
+    iniciadoEmMs,
     urlAlvo: item.urlAlvo,
     relatorioUrl: item.relatorioUrl,
   };
@@ -446,6 +460,7 @@ export function normalizarExecucoesRecentes(
 
 export type UseExecucoesRecentesDashboardParams = {
   projetoId?: number | null;
+  projetosEscopo?: ProjetoEscopoDashboard[];
   empresaId?: number | null;
   dias?: number | null;
   usuarioId?: string | null;
@@ -484,8 +499,119 @@ async function consultarExecucoesRecentesProjeto({
   return normalizarExecucoesRecentes(resposta, limite);
 }
 
+const agregarContadoresProjetos = (
+  resultados: DadosExecucoesRecentes[]
+): ContadoresExecucoesRecentes | null => {
+  const chaves: Array<keyof ContadoresExecucoesRecentes> = [
+    "todas",
+    "aprovadas",
+    "comFalha",
+    "emExecucao",
+  ];
+
+  const acumulado: ContadoresExecucoesRecentes = {};
+  let possuiAlgum = false;
+
+  for (const chave of chaves) {
+    let soma = 0;
+    let encontrou = false;
+
+    for (const dadosProjeto of resultados) {
+      const valor = dadosProjeto.contadores?.[chave];
+      if (typeof valor === "number") {
+        soma += valor;
+        encontrou = true;
+      }
+    }
+
+    if (encontrou) {
+      acumulado[chave] = soma;
+      possuiAlgum = true;
+    }
+  }
+
+  return possuiAlgum ? acumulado : null;
+};
+
+const obterChavesOrdenacaoExecucao = (
+  item: ItemExecucao
+): [number, number] => {
+  const timestamp =
+    typeof item.iniciadoEmMs === "number" && Number.isFinite(item.iniciadoEmMs)
+      ? item.iniciadoEmMs
+      : 0;
+  const execIdNumerico =
+    typeof item.execucaoId === "number"
+      ? item.execucaoId
+      : typeof item.execucaoId === "string"
+        ? Number(item.execucaoId)
+        : NaN;
+
+  return [timestamp, Number.isFinite(execIdNumerico) ? execIdNumerico : 0];
+};
+
+function agregarExecucoesRecentesProjetos(
+  resultadosPorProjeto: Array<ResultadoPorProjeto<DadosExecucoesRecentes>>,
+  limite: number
+): DadosExecucoesRecentes {
+  if (resultadosPorProjeto.length === 1) {
+    const { projeto, resultado } = resultadosPorProjeto[0];
+    return {
+      ...resultado,
+      itens: resultado.itens.map((item) => ({
+        ...item,
+        projetoId: item.projetoId ?? projeto.id,
+        projetoNome:
+          item.projetoNome?.trim() || projeto.nome || item.projetoNome,
+      })),
+    };
+  }
+
+  const mapaItens = new Map<string, ItemExecucao>();
+
+  for (const { projeto, resultado } of resultadosPorProjeto) {
+    for (const item of resultado.itens) {
+      const itemNormalizado: ItemExecucao = {
+        ...item,
+        projetoId: item.projetoId ?? projeto.id,
+        projetoNome:
+          item.projetoNome?.trim() || projeto.nome || item.projetoNome,
+      };
+      const chaveItem =
+        itemNormalizado.execucaoId !== undefined &&
+          itemNormalizado.execucaoId !== null
+          ? `exec:${String(itemNormalizado.execucaoId)}`
+          : `id:${itemNormalizado.projetoId ?? 0}:${itemNormalizado.id}`;
+
+      if (!mapaItens.has(chaveItem)) {
+        mapaItens.set(chaveItem, itemNormalizado);
+      }
+    }
+  }
+
+  const itensOrdenados = Array.from(mapaItens.values())
+    .sort((a, b) => {
+      const [tsA, idA] = obterChavesOrdenacaoExecucao(a);
+      const [tsB, idB] = obterChavesOrdenacaoExecucao(b);
+      return tsB - tsA || idB - idA;
+    })
+    .slice(0, limite);
+
+  const listaResultados = resultadosPorProjeto.map((item) => item.resultado);
+
+  return {
+    titulo: listaResultados.find((r) => r.titulo)?.titulo ?? null,
+    subtitulo: null,
+    atualizadoTexto:
+      listaResultados.find((r) => r.atualizadoTexto)?.atualizadoTexto ?? null,
+    contadores: agregarContadoresProjetos(listaResultados),
+    itens: itensOrdenados,
+  };
+}
+
 export function useExecucoesRecentesDashboard({
   projetoId = null,
+  projetosEscopo,
   empresaId = null,
   dias = null,
   usuarioId = null,
@@ -504,10 +630,22 @@ export function useExecucoesRecentesDashboard({
       : undefined;
   const statusApi = resolverStatusFiltroApi(filtro);
 
-  const escopoChave =
-    habilitado && projetoIdValido !== null
-      ? `${projetoIdValido}:${empresaIdValido ?? 0}:${diasValido ?? 0}:${usuarioIdValido ?? ""}:${limiteValido}`
-      : null;
+  const escopoProjetosSerializado = serializarProjetosEscopo(projetosEscopo);
+  const projetosEscopoValidos = useMemo(
+    () => desserializarProjetosEscopo(escopoProjetosSerializado),
+    [escopoProjetosSerializado]
+  );
+
+  const modoTodosProjetos =
+    projetoIdValido === null && projetosEscopoValidos.length > 0;
+
+  const escopoChave = !habilitado
+    ? null
+    : projetoIdValido !== null
+      ? `projeto:${projetoIdValido}:${empresaIdValido ?? 0}:${diasValido ?? 0}:${usuarioIdValido ?? ""}:${limiteValido}`
+      : modoTodosProjetos
+        ? `todos:${gerarChaveProjetosEscopo(projetosEscopoValidos)}:${diasValido ?? 0}:${usuarioIdValido ?? ""}:${limiteValido}`
+        : null;
 
   const chaveAtual =
     escopoChave !== null ? `${escopoChave}:${statusApi ?? "todas"}` : null;
@@ -528,12 +666,40 @@ export function useExecucoesRecentesDashboard({
   const executarRequisicao = useCallback(
     async (
       reqId: number,
-      params: ConsultaExecucoesParams,
+      alvoProjetoId: number | null,
+      alvoProjetosEscopo: ProjetoEscopoDashboard[],
+      paramsBase: Omit<ConsultaExecucoesParams, "projetoId">,
       alvoEscopoChave: string,
       alvoChave: string
     ) => {
       try {
-        const dados = await consultarExecucoesRecentesProjeto(params);
+        let dados: DadosExecucoesRecentes;
+
+        if (alvoProjetoId !== null) {
+          dados = await consultarExecucoesRecentesProjeto({
+            projetoId: alvoProjetoId,
+            ...paramsBase,
+          });
+        } else {
+          const resultadosPorProjeto = await consultarPorProjetosEscopo(
+            alvoProjetosEscopo,
+            (projeto) =>
+              consultarExecucoesRecentesProjeto({
+                projetoId: projeto.id,
+                empresaId: paramsBase.empresaId,
+                dias: paramsBase.dias,
+                usuarioId: paramsBase.usuarioId,
+                status: paramsBase.status,
+                limite: paramsBase.limite,
+              })
+          );
+
+          dados = agregarExecucoesRecentesProjetos(
+            resultadosPorProjeto,
+            paramsBase.limite
+          );
+        }
+
         if (!montadoRef.current || reqId !== requestIdRef.current) return;
 
         setEstado({
@@ -568,13 +734,18 @@ export function useExecucoesRecentesDashboard({
       } catch (error) {
         if (!montadoRef.current || reqId !== requestIdRef.current) return;
 
-        console.error("Erro ao carregar execuções recentes do projeto:", error);
+        console.error(
+          "Erro ao carregar execuções recentes do dashboard:",
+          error
+        );
         setEstado({
           chave: alvoChave,
           dados: null,
           erro: extrairMensagemErroDashboard(
             error,
-            "Não foi possível carregar as execuções recentes para este projeto."
+            alvoProjetoId !== null
+              ? "Não foi possível carregar as execuções recentes para este projeto."
+              : "Não foi possível carregar as execuções recentes dos projetos."
           ),
         });
       } finally {
@@ -589,12 +760,7 @@ export function useExecucoesRecentesDashboard({
   useEffect(() => {
     montadoRef.current = true;
 
-    if (
-      !habilitado ||
-      projetoIdValido === null ||
-      escopoChave === null ||
-      chaveAtual === null
-    ) {
+    if (!habilitado || escopoChave === null || chaveAtual === null) {
       return () => {
         montadoRef.current = false;
       };
@@ -603,8 +769,9 @@ export function useExecucoesRecentesDashboard({
     const reqId = ++requestIdRef.current;
     void executarRequisicao(
       reqId,
+      projetoIdValido,
+      projetosEscopoValidos,
       {
-        projetoId: projetoIdValido,
         empresaId: empresaIdValido,
         dias: diasValido,
         usuarioId: usuarioIdValido,
@@ -627,17 +794,13 @@ export function useExecucoesRecentesDashboard({
     habilitado,
     limiteValido,
     projetoIdValido,
+    projetosEscopoValidos,
     statusApi,
     usuarioIdValido,
   ]);
 
   const recarregar = useCallback(async () => {
-    if (
-      !habilitado ||
-      projetoIdValido === null ||
-      escopoChave === null ||
-      chaveAtual === null
-    ) {
+    if (!habilitado || escopoChave === null || chaveAtual === null) {
       return;
     }
 
@@ -645,8 +808,9 @@ export function useExecucoesRecentesDashboard({
     setRecarregandoManual(true);
     await executarRequisicao(
       reqId,
+      projetoIdValido,
+      projetosEscopoValidos,
       {
-        projetoId: projetoIdValido,
         empresaId: empresaIdValido,
         dias: diasValido,
         usuarioId: usuarioIdValido,
@@ -665,6 +829,7 @@ export function useExecucoesRecentesDashboard({
     habilitado,
     limiteValido,
     projetoIdValido,
+    projetosEscopoValidos,
     statusApi,
     usuarioIdValido,
   ]);

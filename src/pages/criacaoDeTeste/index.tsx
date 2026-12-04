@@ -73,6 +73,7 @@ const mapearPlanoParaDocumento = (
 export default function CriacaoTestePage() {
     const [erroUrl, setErroUrl] = useState<string | undefined>(undefined);
     const [erroUrlAlvo, setErroUrlAlvo] = useState<string | undefined>(undefined);
+    const [erroProjeto, setErroProjeto] = useState<string | undefined>(undefined);
     const [erroDescricao, setErroDescricao] = useState<string | undefined>(
         undefined
     );
@@ -136,6 +137,9 @@ export default function CriacaoTestePage() {
             setErroUrl(undefined);
         }
 
+        if (novosDados.projetoId > 0 && erroProjeto) {
+            setErroProjeto(undefined);
+        }
         if (novosDados.descricaoFluxo.trim() && erroDescricao) {
             setErroDescricao(undefined);
         }
@@ -183,14 +187,26 @@ export default function CriacaoTestePage() {
     const handleGerarRoteiro = async (dados: DadosPromptCenario) => {
         setDadosPrompt(dados);
 
-        if (validarUrlsObrigatorias(dados.urlPullRequest, dados.urlAlvo)) {
+        const erroValidacaoUrl = validarUrlsObrigatorias(
+            dados.urlPullRequest,
+            dados.urlAlvo
+        );
+        const faltaProjeto = !(dados.projetoId > 0);
+
+        if (faltaProjeto) {
+            setErroProjeto("Selecione um projeto para criar o teste.");
+        } else {
+            setErroProjeto(undefined);
+        }
+
+        if (erroValidacaoUrl || faltaProjeto) {
             return;
         }
 
         setErroDescricao(undefined);
 
         const plano = await gerarPrompt({
-            projetoId: dados.projetoId > 0 ? dados.projetoId : null,
+            projetoId: dados.projetoId,
             urlPullRequest: dados.urlPullRequest || null,
             branch: dados.branch || null,
             commitSha: dados.commit || null,
@@ -224,6 +240,18 @@ export default function CriacaoTestePage() {
         const urlPullRequest = dadosPrompt.urlPullRequest.trim();
 
         const erroValidacao = validarUrlsObrigatorias(urlPullRequest, urlAlvo);
+        const projetoIdEfetivo =
+            dadosPrompt.projetoId || planoAtual?.projetoId || 0;
+
+        if (!(projetoIdEfetivo > 0)) {
+            const msgProjeto = "Selecione um projeto antes de executar o teste.";
+            setErroProjeto(msgProjeto);
+            toastErro(erroValidacao ?? msgProjeto);
+            return;
+        }
+
+        setErroProjeto(undefined);
+
         if (erroValidacao) {
             toastErro(erroValidacao);
             return;
@@ -232,7 +260,7 @@ export default function CriacaoTestePage() {
         await iniciarExecucao({
             urlAlvo,
             urlPullRequest,
-            projetoId: dadosPrompt.projetoId || planoAtual?.projetoId || null,
+            projetoId: projetoIdEfetivo,
             titulo:
                 dadosRoteiro?.titulo ||
                 documentoGerado?.titulo ||
@@ -272,6 +300,7 @@ export default function CriacaoTestePage() {
                         carregando={gerandoRoteiro}
                         erroUrl={erroUrl}
                         erroUrlAlvo={erroUrlAlvo}
+                        erroProjeto={erroProjeto}
                         erroDescricao={erroDescricao}
                         inspecaoGitHub={inspecaoGitHub}
                         onInspecionarGitHub={inspecionarGitHub}
@@ -307,8 +336,8 @@ export default function CriacaoTestePage() {
                 {avaliacaoDod && (
                     <section
                         className={`${styles.bannerAssinatura} ${/reprov/i.test(avaliacaoDod.decisao)
-                                ? styles.bannerReprovado
-                                : styles.bannerAprovado
+                            ? styles.bannerReprovado
+                            : styles.bannerAprovado
                             }`}
                         aria-label="Status de homologação digital DoD"
                     >

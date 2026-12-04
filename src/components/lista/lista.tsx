@@ -148,21 +148,21 @@ export default function Lista({
                 </tr>
               </thead>
               <tbody>
-                {isCarregandoHistorico && listaHistoricoExibida.length === 0
+                {isCarregandoHistorico
                   ? renderLinhaEstado(8, "Carregando histórico de testes...")
                   : listaHistoricoExibida.length === 0
                     ? renderLinhaEstado(
-                        8,
-                        mensagemErroHistorico ??
-                          "Nenhuma execução encontrada para os filtros aplicados."
-                      )
+                      8,
+                      mensagemErroHistorico ??
+                      "Nenhuma execução encontrada para os filtros aplicados."
+                    )
                     : listaHistoricoExibida.map((item) => (
-                        <Item
-                          key={String(item.execucaoId)}
-                          page="historicoTestes"
-                          itemHistorico={item}
-                        />
-                      ))}
+                      <Item
+                        key={String(item.execucaoId)}
+                        page="historicoTestes"
+                        itemHistorico={item}
+                      />
+                    ))}
               </tbody>
             </>
           )}
@@ -182,16 +182,16 @@ export default function Lista({
                   ? renderLinhaEstado(4, "Carregando projetos...")
                   : projetos.length === 0
                     ? renderLinhaEstado(
-                        4,
-                        erroProjetos ?? "Nenhum projeto encontrado."
-                      )
+                      4,
+                      erroProjetos ?? "Nenhum projeto encontrado."
+                    )
                     : projetos.map((projeto) => (
-                        <Item
-                          key={projeto.id}
-                          page="projetos"
-                          projeto={projeto}
-                        />
-                      ))}
+                      <Item
+                        key={projeto.id}
+                        page="projetos"
+                        projeto={projeto}
+                      />
+                    ))}
               </tbody>
             </>
           )}
@@ -212,12 +212,12 @@ export default function Lista({
                   : usuarios.length === 0
                     ? renderLinhaEstado(4, "Nenhum usuário encontrado.")
                     : usuarios.map((usuario) => (
-                        <Item
-                          key={usuario.id}
-                          page="usuarioPermissoes"
-                          usuario={usuario}
-                        />
-                      ))}
+                      <Item
+                        key={usuario.id}
+                        page="usuarioPermissoes"
+                        usuario={usuario}
+                      />
+                    ))}
               </tbody>
             </>
           )}
@@ -237,12 +237,12 @@ export default function Lista({
                   : empresas.length === 0
                     ? renderLinhaEstado(3, "Nenhuma empresa encontrada.")
                     : empresas.map((empresa) => (
-                        <Item
-                          key={empresa.id}
-                          page="empresas"
-                          empresa={empresa}
-                        />
-                      ))}
+                      <Item
+                        key={empresa.id}
+                        page="empresas"
+                        empresa={empresa}
+                      />
+                    ))}
               </tbody>
             </>
           )}
@@ -267,11 +267,10 @@ export default function Lista({
                     type="button"
                     disabled={carregandoAtual}
                     onClick={() => handleMudarPagina(item)}
-                    className={`${styles.botaoNumeroPagina} ${
-                      paginaAtualExibida === item
-                        ? styles.botaoNumeroPaginaAtivo
-                        : ""
-                    }`}
+                    className={`${styles.botaoNumeroPagina} ${paginaAtualExibida === item
+                      ? styles.botaoNumeroPaginaAtivo
+                      : ""
+                      }`}
                   >
                     {item}
                   </button>

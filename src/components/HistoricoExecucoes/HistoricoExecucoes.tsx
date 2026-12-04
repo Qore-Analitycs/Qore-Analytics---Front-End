@@ -9,7 +9,10 @@ import {
     XAxis,
     YAxis,
 } from "recharts";
-import type { PeriodoHistoricoDias } from "@/@types/dashboard";
+import type {
+    PeriodoHistoricoDias,
+    ProjetoEscopoDashboard,
+} from "@/@types/dashboard";
 import {
     Card,
     CardContent,
@@ -27,6 +30,7 @@ export type { PontoHistoricoExecucao };
 
 export type HistoricoExecucoesProps = {
     projetoId?: number | null;
+    projetosEscopo?: ProjetoEscopoDashboard[];
     projetoNome?: string | null;
     empresaId?: number | null;
     aguardandoProjeto?: boolean;
@@ -143,6 +147,7 @@ const TooltipCustomizado = ({ active, payload, label }: CustomTooltipProps) => {
 
 export default function HistoricoExecucoes({
     projetoId = null,
+    projetosEscopo,
     projetoNome = null,
     empresaId = null,
     aguardandoProjeto = false,
@@ -154,6 +159,7 @@ export default function HistoricoExecucoes({
     const { dados, erro, carregando, recarregar } =
         useHistoricoExecucoesDashboard({
             projetoId,
+            projetosEscopo,
             empresaId,
             dias: diasSelecionados,
             aguardandoProjeto,
@@ -166,8 +172,13 @@ export default function HistoricoExecucoes({
     const taxaAderenciaTexto = dados?.taxaAderenciaTexto ?? "—";
     const pontos = dados?.pontos ?? [];
 
-    const possuiProjeto =
+    const possuiProjetoEspecifico =
         typeof projetoId === "number" && Number.isInteger(projetoId) && projetoId > 0;
+    const modoTodosProjetos =
+        !possuiProjetoEspecifico &&
+        Array.isArray(projetosEscopo) &&
+        projetosEscopo.length > 0;
+    const possuiEscopoConsulta = possuiProjetoEspecifico || modoTodosProjetos;
 
     const possuiDadosGrafico =
         pontos.length > 0 &&
@@ -176,7 +187,9 @@ export default function HistoricoExecucoes({
 
     const subtituloTexto = projetoNome?.trim()
         ? `Quantidade de testes realizados em ${projetoNome.trim()} nos últimos ${diasSelecionados} dias`
-        : `Quantidade de testes realizados nos últimos ${diasSelecionados} dias`;
+        : modoTodosProjetos
+            ? `Quantidade de testes realizados em todos os projetos nos últimos ${diasSelecionados} dias`
+            : `Quantidade de testes realizados nos últimos ${diasSelecionados} dias`;
 
     return (
         <Card
@@ -207,9 +220,8 @@ export default function HistoricoExecucoes({
                                     type="button"
                                     role="tab"
                                     aria-selected={ativa}
-                                    className={`${styles.btnPeriodo} ${
-                                        ativa ? styles.btnPeriodoAtivo : ""
-                                    }`}
+                                    className={`${styles.btnPeriodo} ${ativa ? styles.btnPeriodoAtivo : ""
+                                        }`}
                                     onClick={() =>
                                         setDiasSelecionados(opcao.valor)
                                     }
@@ -278,7 +290,7 @@ export default function HistoricoExecucoes({
                                 Carregando histórico de execuções...
                             </p>
                         </div>
-                    ) : !possuiProjeto ? (
+                    ) : !possuiEscopoConsulta ? (
                         <div className={styles.estadoGrafico}>
                             <BarChart3
                                 size={26}
@@ -286,7 +298,7 @@ export default function HistoricoExecucoes({
                                 aria-hidden="true"
                             />
                             <p className={styles.textoEstado}>
-                                Nenhum projeto selecionado.
+                                Nenhum projeto disponível.
                             </p>
                             <span className={styles.subtextoEstado}>
                                 Selecione um projeto em Ambientes Monitorados
@@ -325,8 +337,9 @@ export default function HistoricoExecucoes({
                                 {diasSelecionados} dias.
                             </p>
                             <span className={styles.subtextoEstado}>
-                                Altere a janela de dias ou selecione outro
-                                projeto em Ambientes Monitorados.
+                                {modoTodosProjetos
+                                    ? "Altere a janela de dias ou selecione um projeto específico em Ambientes Monitorados."
+                                    : "Altere a janela de dias ou selecione outro projeto em Ambientes Monitorados."}
                             </span>
                         </div>
                     ) : (

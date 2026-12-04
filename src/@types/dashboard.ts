@@ -28,6 +28,15 @@ export interface FiltrosDashboard {
 export type PeriodoHistoricoDias = 30 | 15 | 7;
 
 /**
+ * Representa um projeto elegível no escopo de consultas agregadas do Dashboard.
+ */
+export interface ProjetoEscopoDashboard {
+  id: number;
+  nome?: string;
+  empresaId?: number | null;
+}
+
+/**
  * Query params aceitos por GET /api/Dashboard/monitoramento.
  */
 export interface FiltrosDashboardMonitoramento extends FiltrosDashboard {

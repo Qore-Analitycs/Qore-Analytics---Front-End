@@ -1,13 +1,20 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
   HistoricoLatenciaDashboardDto,
   PeriodoHistoricoDias,
   PontoHistoricoLatenciaDto,
+  ProjetoEscopoDashboard,
 } from "@/@types/dashboard";
 import {
   DashboardService,
   extrairMensagemErroDashboard,
 } from "@/services/dashboardService";
+import {
+  consultarPorProjetosEscopo,
+  desserializarProjetosEscopo,
+  gerarChaveProjetosEscopo,
+  serializarProjetosEscopo,
+} from "@/utils/dashboardEscopo";
 
 export type PontoHistoricoExecucao = {
   rotulo: string;
@@ -160,6 +167,12 @@ const mapearPontoHistorico = (
   };
 };
 
+const formatarPercentualAderencia = (valor: number): string =>
+  `${valor.toLocaleString("pt-BR", {
+    minimumFractionDigits: Number.isInteger(valor) ? 0 : 1,
+    maximumFractionDigits: 1,
+  })}%`;
+
 const formatarTaxaAderencia = (
   origem: HistoricoLatenciaDashboardDto,
   execucoesBemSucedidas: number,
@@ -178,21 +191,16 @@ const formatarTaxaAderencia = (
   );
 
   if (taxaNumerica !== null) {
-    return `${taxaNumerica.toLocaleString("pt-BR", {
-      minimumFractionDigits: Number.isInteger(taxaNumerica) ? 0 : 1,
-      maximumFractionDigits: 1,
-    })}%`;
+    return formatarPercentualAderencia(taxaNumerica);
   }
 
   if (totalExecucoes <= 0) {
     return "—";
   }
 
-  const calculada = (execucoesBemSucedidas / totalExecucoes) * 100;
-  return `${calculada.toLocaleString("pt-BR", {
-    minimumFractionDigits: Number.isInteger(calculada) ? 0 : 1,
-    maximumFractionDigits: 1,
-  })}%`;
+  return formatarPercentualAderencia(
+    (execucoesBemSucedidas / totalExecucoes) * 100
+  );
 };
 
 /**
@@ -255,6 +263,7 @@ export function normalizarHistoricoExecucoes(
 
 export type UseHistoricoExecucoesDashboardParams = {
   projetoId?: number | null;
+  projetosEscopo?: ProjetoEscopoDashboard[];
   empresaId?: number | null;
   dias: PeriodoHistoricoDias;
   aguardandoProjeto?: boolean;
@@ -274,8 +283,103 @@ async function consultarHistoricoProjeto(
   return normalizarHistoricoExecucoes(resposta, dias);
 }
 
+function agregarHistoricosProjetos(
+  resultados: DadosHistoricoExecucoes[],
+  dias: PeriodoHistoricoDias
+): DadosHistoricoExecucoes {
+  if (resultados.length === 1) {
+    return resultados[0];
+  }
+
+  const mapaPontos = new Map<string, PontoHistoricoExecucao>();
+  let execucoesBemSucedidas = 0;
+  let falhasTimeouts = 0;
+  let totalExecucoes = 0;
+  let somaPassos = 0;
+  let possuiPassos = false;
+  let maiorJanelaDias = 0;
+
+  for (const dadosProjeto of resultados) {
+    maiorJanelaDias = Math.max(maiorJanelaDias, dadosProjeto.janelaDias);
+    execucoesBemSucedidas += dadosProjeto.execucoesBemSucedidas;
+    falhasTimeouts += dadosProjeto.falhasTimeouts;
+    totalExecucoes += dadosProjeto.totalExecucoes;
+
+    if (dadosProjeto.totalPassosExecutados !== null) {
+      somaPassos += dadosProjeto.totalPassosExecutados;
+      possuiPassos = true;
+    }
+
+    for (const ponto of dadosProjeto.pontos) {
+      const chavePonto = ponto.dataCompleta?.trim() || ponto.rotulo;
+      const existente = mapaPontos.get(chavePonto);
+
+      if (existente) {
+        existente.sucesso += ponto.sucesso;
+        existente.falhas += ponto.falhas;
+        existente.total += ponto.total;
+      } else {
+        mapaPontos.set(chavePonto, {
+          rotulo: ponto.rotulo,
+          ...(ponto.dataCompleta ? { dataCompleta: ponto.dataCompleta } : {}),
+          sucesso: ponto.sucesso,
+          falhas: ponto.falhas,
+          total: ponto.total,
+        });
+      }
+    }
+  }
+
+  const pontosBrutos = Array.from(mapaPontos.values());
+  const todosPossuemDataValida =
+    pontosBrutos.length > 1 &&
+    pontosBrutos.every(
+      (ponto) =>
+        Boolean(ponto.dataCompleta) &&
+        !Number.isNaN(Date.parse(ponto.dataCompleta as string))
+    );
+
+  const pontosOrdenados = todosPossuemDataValida
+    ? [...pontosBrutos].sort(
+        (a, b) =>
+          Date.parse(a.dataCompleta as string) -
+          Date.parse(b.dataCompleta as string)
+      )
+    : pontosBrutos;
+
+  const picoTotal = pontosOrdenados.reduce(
+    (maior, ponto) => Math.max(maior, ponto.total),
+    0
+  );
+
+  const pontos: PontoHistoricoExecucao[] = pontosOrdenados.map((ponto) => ({
+    ...ponto,
+    ...(picoTotal > 0 && ponto.total === picoTotal
+      ? { destaquePico: true }
+      : {}),
+  }));
+
+  const taxaAderenciaTexto =
+    totalExecucoes > 0
+      ? formatarPercentualAderencia(
+          (execucoesBemSucedidas / totalExecucoes) * 100
+        )
+      : "—";
+
+  return {
+    janelaDias: maiorJanelaDias > 0 ? maiorJanelaDias : dias,
+    pontos,
+    execucoesBemSucedidas,
+    falhasTimeouts,
+    totalExecucoes,
+    totalPassosExecutados: possuiPassos ? somaPassos : null,
+    taxaAderenciaTexto,
+  };
+}
+
 export function useHistoricoExecucoesDashboard({
   projetoId = null,
+  projetosEscopo,
   empresaId = null,
   dias,
   aguardandoProjeto = false,
@@ -290,10 +394,21 @@ export function useHistoricoExecucoesDashboard({
       ? empresaId
       : null;
 
+  const escopoProjetosSerializado = serializarProjetosEscopo(projetosEscopo);
+  const projetosEscopoValidos = useMemo(
+    () => desserializarProjetosEscopo(escopoProjetosSerializado),
+    [escopoProjetosSerializado]
+  );
+
+  const modoTodosProjetos =
+    projetoIdValido === null && projetosEscopoValidos.length > 0;
+
   const chaveAtual =
     projetoIdValido !== null
-      ? `${projetoIdValido}:${empresaIdValido ?? 0}:${dias}`
-      : null;
+      ? `projeto:${projetoIdValido}:${empresaIdValido ?? 0}:${dias}`
+      : modoTodosProjetos
+        ? `todos:${gerarChaveProjetosEscopo(projetosEscopoValidos)}:${dias}`
+        : null;
 
   const [estado, setEstado] = useState<EstadoRequisicaoHistorico>({
     chave: null,
@@ -308,17 +423,37 @@ export function useHistoricoExecucoesDashboard({
   const executarRequisicao = useCallback(
     async (
       reqId: number,
-      alvoProjetoId: number,
+      alvoProjetoId: number | null,
+      alvoProjetosEscopo: ProjetoEscopoDashboard[],
       alvoEmpresaId: number | null,
       alvoDias: PeriodoHistoricoDias,
       alvoChave: string
     ) => {
       try {
-        const dados = await consultarHistoricoProjeto(
-          alvoProjetoId,
-          alvoEmpresaId,
-          alvoDias
-        );
+        let dados: DadosHistoricoExecucoes;
+
+        if (alvoProjetoId !== null) {
+          dados = await consultarHistoricoProjeto(
+            alvoProjetoId,
+            alvoEmpresaId,
+            alvoDias
+          );
+        } else {
+          const resultadosPorProjeto = await consultarPorProjetosEscopo(
+            alvoProjetosEscopo,
+            (projeto) =>
+              consultarHistoricoProjeto(
+                projeto.id,
+                projeto.empresaId ?? null,
+                alvoDias
+              )
+          );
+
+          dados = agregarHistoricosProjetos(
+            resultadosPorProjeto.map((item) => item.resultado),
+            alvoDias
+          );
+        }
 
         if (!montadoRef.current || reqId !== requestIdRef.current) return;
 
@@ -331,7 +466,7 @@ export function useHistoricoExecucoesDashboard({
         if (!montadoRef.current || reqId !== requestIdRef.current) return;
 
         console.error(
-          "Erro ao carregar histórico de execuções do projeto:",
+          "Erro ao carregar histórico de execuções do dashboard:",
           error
         );
         setEstado({
@@ -339,7 +474,9 @@ export function useHistoricoExecucoesDashboard({
           dados: null,
           erro: extrairMensagemErroDashboard(
             error,
-            "Não foi possível carregar o histórico de execuções para este projeto."
+            alvoProjetoId !== null
+              ? "Não foi possível carregar o histórico de execuções para este projeto."
+              : "Não foi possível carregar o histórico de execuções dos projetos."
           ),
         });
       } finally {
@@ -354,7 +491,7 @@ export function useHistoricoExecucoesDashboard({
   useEffect(() => {
     montadoRef.current = true;
 
-    if (projetoIdValido === null || chaveAtual === null) {
+    if (chaveAtual === null) {
       return () => {
         montadoRef.current = false;
       };
@@ -364,6 +501,7 @@ export function useHistoricoExecucoesDashboard({
     void executarRequisicao(
       reqId,
       projetoIdValido,
+      projetosEscopoValidos,
       empresaIdValido,
       dias,
       chaveAtual
@@ -372,21 +510,36 @@ export function useHistoricoExecucoesDashboard({
     return () => {
       montadoRef.current = false;
     };
-  }, [chaveAtual, dias, empresaIdValido, executarRequisicao, projetoIdValido]);
+  }, [
+    chaveAtual,
+    dias,
+    empresaIdValido,
+    executarRequisicao,
+    projetoIdValido,
+    projetosEscopoValidos,
+  ]);
 
   const recarregar = useCallback(async () => {
-    if (projetoIdValido === null || chaveAtual === null) return;
+    if (chaveAtual === null) return;
 
     const reqId = ++requestIdRef.current;
     setRecarregandoManual(true);
     await executarRequisicao(
       reqId,
       projetoIdValido,
+      projetosEscopoValidos,
       empresaIdValido,
       dias,
       chaveAtual
     );
-  }, [chaveAtual, dias, empresaIdValido, executarRequisicao, projetoIdValido]);
+  }, [
+    chaveAtual,
+    dias,
+    empresaIdValido,
+    executarRequisicao,
+    projetoIdValido,
+    projetosEscopoValidos,
+  ]);
 
   const chaveSincronizada = chaveAtual !== null && estado.chave === chaveAtual;
   const carregando =

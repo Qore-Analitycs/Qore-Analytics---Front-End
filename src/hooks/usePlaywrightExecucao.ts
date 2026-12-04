@@ -349,6 +349,17 @@ export function usePlaywrightExecucao() {
       const urlLimpa =
         urlAlvoLimpa || normalizarUrlExecucao(urlPullRequestLimpa);
 
+      if (
+        typeof contexto.projetoId !== "number" ||
+        !Number.isInteger(contexto.projetoId) ||
+        contexto.projetoId <= 0
+      ) {
+        const msg = "Selecione um projeto antes de executar o teste.";
+        setErroExecucao(msg);
+        toastErro(msg);
+        return null;
+      }
+
       if (!contexto.passos || contexto.passos.length === 0) {
         const msg = "Adicione ao menos um passo no roteiro antes de executar.";
         setErroExecucao(msg);
@@ -465,10 +476,10 @@ export function usePlaywrightExecucao() {
     setRelatorio((prev) =>
       prev
         ? {
-            ...prev,
-            avaliacaoDod: avaliacao,
-            statusDod: avaliacao.decisao,
-          }
+          ...prev,
+          avaliacaoDod: avaliacao,
+          statusDod: avaliacao.decisao,
+        }
         : prev
     );
   }, []);

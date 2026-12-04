@@ -21,6 +21,7 @@ export type AmbientesMonitoradosProps = {
     limite?: number;
     projetoSelecionadoId?: number | null;
     onSelecionarProjeto?: (projetoId: number) => void;
+    onSelecionarTodos?: () => void;
     carregando?: boolean;
     erro?: string | null;
     onTentarNovamente?: () => void;
@@ -85,6 +86,7 @@ export default function AmbientesMonitorados({
     limite,
     projetoSelecionadoId = null,
     onSelecionarProjeto,
+    onSelecionarTodos,
     carregando = false,
     erro = null,
     onTentarNovamente,
@@ -93,6 +95,13 @@ export default function AmbientesMonitorados({
         typeof limite === "number" && limite > 0
             ? ambientes.slice(0, limite)
             : ambientes;
+
+    const exibindoTodos = projetoSelecionadoId === null;
+    const exibirBotaoTodos =
+        !carregando &&
+        !erro &&
+        listaExibida.length > 0 &&
+        Boolean(onSelecionarTodos);
 
     const renderConteudoItem = (item: AmbienteMonitorado) => (
         <>
@@ -139,13 +148,33 @@ export default function AmbientesMonitorados({
                 <CardTitle className={styles.titulo}>
                     Ambientes Monitorados
                 </CardTitle>
-                <span
-                    className={styles.iconeTopoWrapper}
-                    aria-hidden="true"
-                    title="Projetos monitorados vinculados ao usuário"
-                >
-                    <Server size={17} />
-                </span>
+
+                <div className={styles.acoesTopo}>
+                    {exibirBotaoTodos && (
+                        <button
+                            type="button"
+                            className={`${styles.btnTodosProjetos} ${
+                                exibindoTodos ? styles.btnTodosProjetosAtivo : ""
+                            }`}
+                            aria-pressed={exibindoTodos}
+                            onClick={onSelecionarTodos}
+                            title="Exibir métricas de todos os projetos vinculados"
+                        >
+                            <span>Todos</span>
+                            <span className={styles.contadorTodos}>
+                                {listaExibida.length}
+                            </span>
+                        </button>
+                    )}
+
+                    <span
+                        className={styles.iconeTopoWrapper}
+                        aria-hidden="true"
+                        title="Projetos monitorados vinculados ao usuário"
+                    >
+                        <Server size={17} />
+                    </span>
+                </div>
             </CardHeader>
 
             <CardContent className={styles.conteudo}>

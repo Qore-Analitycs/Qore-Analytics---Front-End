@@ -30,6 +30,68 @@
     line-height: var(--lh-titulo);
 }
 
+.acoesTopo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+
+.btnTodosProjetos {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid #E2E8F0;
+    background-color: #F1F5F9;
+    color: #475E7C;
+    font-family: "Montserrat", sans-serif;
+    font-size: var(--fonte-pequena);
+    font-weight: var(--peso-semibold, 600);
+    line-height: var(--lh-compacto);
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.btnTodosProjetos:hover {
+    background-color: #E5E8ED;
+    color: #2D3133;
+}
+
+.btnTodosProjetosAtivo {
+    background-color: #2D3133;
+    border-color: #2D3133;
+    color: #FFFFFF;
+}
+
+.btnTodosProjetosAtivo:hover {
+    background-color: #3C3F40;
+    border-color: #3C3F40;
+    color: #FFFFFF;
+}
+
+.contadorTodos {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background-color: #E2E8F0;
+    color: #334155;
+    font-size: var(--fonte-micro);
+    font-weight: var(--peso-bold, 700);
+    line-height: 1;
+}
+
+.btnTodosProjetosAtivo .contadorTodos {
+    background-color: rgba(255, 255, 255, 0.2);
+    color: #FFFFFF;
+}
+
 .iconeTopoWrapper {
     width: 34px;
     height: 34px;

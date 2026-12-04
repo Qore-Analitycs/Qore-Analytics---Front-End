@@ -64,6 +64,7 @@ export function useDashboardProjetos() {
     recarregar,
   } = useProjetosVinculadosUsuario();
 
+  // Inicia exibindo todos os projetos vinculados; ao selecionar um card, filtra pelo ID escolhido
   const [projetoSelecionadoManualId, setProjetoSelecionadoManualId] = useState<
     number | null
   >(null);
@@ -83,13 +84,18 @@ export function useDashboardProjetos() {
       return projetoSelecionadoManualId;
     }
 
-    const primeiroAtivo = projetosVinculados.find((projeto) => projeto.ativo);
-    return primeiroAtivo?.id ?? projetosVinculados[0]?.id ?? null;
+    return null;
   }, [projetoSelecionadoManualId, projetosVinculados]);
 
   const selecionarProjeto = useCallback((projetoId: number) => {
     if (!Number.isInteger(projetoId) || projetoId <= 0) return;
-    setProjetoSelecionadoManualId(projetoId);
+    setProjetoSelecionadoManualId((anterior) =>
+      anterior === projetoId ? null : projetoId
+    );
+  }, []);
+
+  const selecionarTodosProjetos = useCallback(() => {
+    setProjetoSelecionadoManualId(null);
   }, []);
 
   return {
@@ -98,6 +104,7 @@ export function useDashboardProjetos() {
     ambientes,
     projetoSelecionadoId,
     selecionarProjeto,
+    selecionarTodosProjetos,
     carregando,
     erro,
     recarregar,

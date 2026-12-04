@@ -8,6 +8,7 @@ import {
     Loader2,
     RefreshCw,
 } from "lucide-react";
+import type { ProjetoEscopoDashboard } from "@/@types/dashboard";
 import {
     Card,
     CardContent,
@@ -33,6 +34,7 @@ export type {
 
 export type ExecucoesRecentesProps = {
     projetoId?: number | null;
+    projetosEscopo?: ProjetoEscopoDashboard[];
     projetoNome?: string | null;
     empresaId?: number | null;
     dias?: number | null;
@@ -91,7 +93,9 @@ const comporSubtituloExibido = ({
     atualizadoTextoApi,
     subtituloProp,
     projetoNome,
-    possuiProjeto,
+    modoTodosProjetos,
+    limite,
+    possuiEscopoConsulta,
     carregando,
 }: {
     modoEstatico: boolean;
@@ -99,7 +103,9 @@ const comporSubtituloExibido = ({
     atualizadoTextoApi: string | null;
     subtituloProp?: string;
     projetoNome?: string | null;
-    possuiProjeto: boolean;
+    modoTodosProjetos: boolean;
+    limite: number;
+    possuiEscopoConsulta: boolean;
     carregando: boolean;
 }): string => {
     if (modoEstatico) {
@@ -129,18 +135,24 @@ const comporSubtituloExibido = ({
     if (atualizadoTextoApi) {
         const base = projetoNome?.trim()
             ? `Últimas execuções de ${projetoNome.trim()}`
-            : "Últimas 6 execuções dos pipelines de teste";
+            : modoTodosProjetos
+              ? `Últimas ${limite} execuções em todos os projetos`
+              : "Últimas 6 execuções dos pipelines de teste";
         return atualizadoTextoApi.startsWith("(")
             ? `${base} ${atualizadoTextoApi}`
             : `${base} (${atualizadoTextoApi})`;
     }
 
-    if (!carregando && !possuiProjeto) {
+    if (!carregando && !possuiEscopoConsulta) {
         return "Selecione um projeto em Ambientes Monitorados para visualizar as execuções recentes";
     }
 
     if (projetoNome?.trim()) {
         return `Últimas 6 execuções dos pipelines de teste em ${projetoNome.trim()}`;
+    }
+
+    if (modoTodosProjetos) {
+        return `Últimas ${limite} execuções dos pipelines de teste em todos os projetos`;
     }
 
     return (
@@ -194,6 +206,7 @@ const renderCelulaTestes = (item: ItemExecucao) => {
 
 export default function ExecucoesRecentes({
     projetoId = null,
+    projetosEscopo,
     projetoNome = null,
     empresaId = null,
     dias = null,
@@ -221,6 +234,7 @@ export default function ExecucoesRecentes({
         recarregar,
     } = useExecucoesRecentesDashboard({
         projetoId,
+        projetosEscopo,
         empresaId,
         dias,
         usuarioId,
@@ -230,11 +244,17 @@ export default function ExecucoesRecentes({
         habilitado: !modoEstatico,
     });
 
-    const possuiProjeto =
-        modoEstatico ||
-        (typeof projetoId === "number" &&
-            Number.isInteger(projetoId) &&
-            projetoId > 0);
+    const possuiProjetoEspecifico =
+        typeof projetoId === "number" &&
+        Number.isInteger(projetoId) &&
+        projetoId > 0;
+    const modoTodosProjetos =
+        !modoEstatico &&
+        !possuiProjetoEspecifico &&
+        Array.isArray(projetosEscopo) &&
+        projetosEscopo.length > 0;
+    const possuiEscopoConsulta =
+        modoEstatico || possuiProjetoEspecifico || modoTodosProjetos;
 
     const itensExibidos = modoEstatico
         ? execucoes.filter((item) => {
@@ -266,16 +286,21 @@ export default function ExecucoesRecentes({
         atualizadoTextoApi,
         subtituloProp: subtitulo,
         projetoNome,
-        possuiProjeto,
+        modoTodosProjetos,
+        limite,
+        possuiEscopoConsulta,
         carregando,
     });
 
+    const contextoMensagemVazia = modoTodosProjetos
+        ? "nos projetos vinculados"
+        : "para este projeto";
     const mensagemListaVazia =
         filtroAtivo === "aprovadas"
-            ? "Nenhuma execução aprovada encontrada para este projeto."
+            ? `Nenhuma execução aprovada encontrada ${contextoMensagemVazia}.`
             : filtroAtivo === "com_falha"
-              ? "Nenhuma execução com falha encontrada para este projeto."
-              : "Nenhuma execução recente encontrada para este projeto.";
+              ? `Nenhuma execução com falha encontrada ${contextoMensagemVazia}.`
+              : `Nenhuma execução recente encontrada ${contextoMensagemVazia}.`;
 
     return (
         <Card
@@ -341,7 +366,7 @@ export default function ExecucoesRecentes({
                             Carregando execuções recentes...
                         </p>
                     </div>
-                ) : !possuiProjeto ? (
+                ) : !possuiEscopoConsulta ? (
                     <div className={styles.estadoPainel}>
                         <History
                             size={26}
@@ -349,7 +374,7 @@ export default function ExecucoesRecentes({
                             aria-hidden="true"
                         />
                         <p className={styles.textoEstado}>
-                            Nenhum projeto selecionado.
+                            Nenhum projeto disponível.
                         </p>
                         <span className={styles.subtextoEstado}>
                             Selecione um projeto em Ambientes Monitorados para
@@ -409,6 +434,15 @@ export default function ExecucoesRecentes({
                                 const classeBadge =
                                     MAPA_CLASSES_BADGE[item.status] ??
                                     styles.badgeEmExecucao;
+                                const nomeProjetoItem = item.projetoNome?.trim();
+                                const subtituloItemExibido =
+                                    modoTodosProjetos &&
+                                    nomeProjetoItem &&
+                                    !item.suiteSubtitulo
+                                        .toLowerCase()
+                                        .includes(nomeProjetoItem.toLowerCase())
+                                        ? `${nomeProjetoItem} · ${item.suiteSubtitulo}`
+                                        : item.suiteSubtitulo;
 
                                 return (
                                     <li
@@ -434,9 +468,9 @@ export default function ExecucoesRecentes({
                                                     className={
                                                         styles.subtituloSuite
                                                     }
-                                                    title={item.suiteSubtitulo}
+                                                    title={subtituloItemExibido}
                                                 >
-                                                    {item.suiteSubtitulo}
+                                                    {subtituloItemExibido}
                                                 </span>
                                             </div>
                                         </div>

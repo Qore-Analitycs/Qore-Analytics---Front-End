@@ -23,6 +23,34 @@ const STATUS_APROVADO = ["PASSOU", "APROVADO", "PASSED", "SUCESSO"];
 const normalizarStatus = (status: string): "PASSOU" | "NAO_PASSOU" =>
     STATUS_APROVADO.includes(status?.toUpperCase()) ? "PASSOU" : "NAO_PASSOU";
 
+const formatarDataExecucao = (dataIso?: string | null): string => {
+    if (!dataIso?.trim()) return "—";
+    const data = new Date(dataIso.trim());
+    if (Number.isNaN(data.getTime())) return "—";
+
+    const partes = new Intl.DateTimeFormat("pt-BR", {
+        day: "2-digit",
+        month: "long",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    }).formatToParts(data);
+
+    const obter = (tipo: Intl.DateTimeFormatPartTypes) =>
+        partes.find((parte) => parte.type === tipo)?.value ?? "";
+
+    const dia = obter("day");
+    const mesBruto = obter("month");
+    const mes = mesBruto
+        ? mesBruto.charAt(0).toUpperCase() + mesBruto.slice(1)
+        : "";
+    const ano = obter("year");
+    const hora = obter("hour");
+    const minuto = obter("minute");
+
+    return `${dia} de ${mes} ${ano}, ${hora}:${minuto}`;
+};
+
 const formatarDuracao = (ms: number): string => {
     if (ms < 1000) return `${ms}ms`;
     const s = ms / 1000;
@@ -84,7 +112,7 @@ export default function DetalhesTestePage({
     tituloTeste,
     events = MARCADORES_SESSAO_PADRAO,
     sessionTitle = "Gravação Contínua da Sessão Web",
-    timestampLabel = "17 de Outubro 2018, 09 : 41 BRT",
+    timestampLabel,
     runnerInfo = {
         version: "PLAYWRIGHT_RUNNER_v1.42",
         resolution: "1280x720",
@@ -110,9 +138,9 @@ export default function DetalhesTestePage({
     const avaliacaoDod = testes?.avaliacaoDod ?? null;
     const estaAssinado = Boolean(
         avaliacaoDod ||
-            /^(aprovado_por_qa|reprovado_por_qa)$/i.test(
-                (testes?.statusDod ?? "").trim()
-            )
+        /^(aprovado_por_qa|reprovado_por_qa)$/i.test(
+            (testes?.statusDod ?? "").trim()
+        )
     );
 
     const handleAssinado = (avaliacao: AvaliacaoDodDto) => {
@@ -149,6 +177,12 @@ export default function DetalhesTestePage({
                 : null,
         [testes]
     );
+
+    const dataSessaoFormatada = useMemo(() => {
+        if (timestampLabel) return timestampLabel;
+        if (!testes) return "Carregando data...";
+        return formatarDataExecucao(testes.iniciadoEm || testes.finalizadoEm);
+    }, [testes, timestampLabel]);
 
     if (!router.isReady) return null;
 
@@ -188,7 +222,7 @@ export default function DetalhesTestePage({
                     src={`${urlVideo}`}
                     events={events}
                     sessionTitle={sessionTitle}
-                    timestampLabel={timestampLabel}
+                    timestampLabel={dataSessaoFormatada}
                     runnerInfo={runnerInfo}
                 />
                 }
@@ -206,11 +240,10 @@ export default function DetalhesTestePage({
                 {testes && (
                     estaAssinado ? (
                         <section
-                            className={`${styles.bannerAssinatura} ${
-                                avaliacaoDod?.decisao === "REPROVADO_POR_QA"
-                                    ? styles.bannerReprovado
-                                    : styles.bannerAprovado
-                            }`}
+                            className={`${styles.bannerAssinatura} ${avaliacaoDod?.decisao === "REPROVADO_POR_QA"
+                                ? styles.bannerReprovado
+                                : styles.bannerAprovado
+                                }`}
                             aria-label="Assinatura digital DoD"
                         >
                             <div className={styles.bannerAssinaturaEsquerda}>

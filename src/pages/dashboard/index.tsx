@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo } from "react";
 import Head from "next/head";
 import AppLayout from "@/components/layout/AppLayout";
 import HistoricoExecucoes from "@/components/HistoricoExecucoes/HistoricoExecucoes";
@@ -14,10 +14,21 @@ export default function DashboardPage() {
         ambientes,
         projetoSelecionadoId,
         selecionarProjeto,
+        selecionarTodosProjetos,
         carregando: carregandoAmbientes,
         erro: erroAmbientes,
         recarregar: recarregarAmbientes,
     } = useDashboardProjetos();
+
+    const projetosEscopo = useMemo(
+        () =>
+            projetosVinculados.map((projeto) => ({
+                id: projeto.id,
+                nome: projeto.nome,
+                empresaId: projeto.empresaId,
+            })),
+        [projetosVinculados]
+    );
 
     const projetoSelecionado =
         projetosVinculados.find(
@@ -54,6 +65,7 @@ export default function DashboardPage() {
                     <div className={styles.celulaHistorico}>
                         <HistoricoExecucoes
                             projetoId={projetoSelecionadoId}
+                            projetosEscopo={projetosEscopo}
                             projetoNome={projetoSelecionado?.nome}
                             empresaId={projetoSelecionado?.empresaId}
                             aguardandoProjeto={carregandoAmbientes}
@@ -65,6 +77,7 @@ export default function DashboardPage() {
                             ambientes={ambientes}
                             projetoSelecionadoId={projetoSelecionadoId}
                             onSelecionarProjeto={selecionarProjeto}
+                            onSelecionarTodos={selecionarTodosProjetos}
                             carregando={carregandoAmbientes}
                             erro={erroAmbientes}
                             onTentarNovamente={recarregarAmbientes}
@@ -74,6 +87,7 @@ export default function DashboardPage() {
                     <div className={styles.celulaExecucoesRecentes}>
                         <ExecucoesRecentes
                             projetoId={projetoSelecionadoId}
+                            projetosEscopo={projetosEscopo}
                             projetoNome={projetoSelecionado?.nome}
                             usuarioId={usuarioAtualId}
                             aguardandoProjeto={carregandoAmbientes}
