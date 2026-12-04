@@ -1,9 +1,13 @@
 import axios from "axios";
 import secureLocalStorage from "react-secure-storage";
 
-export const apiLocal = "http://localhost:5044/api/";
+const urlApiAmbiente = process.env.NEXT_PUBLIC_API_URL?.trim();
 
-const apiRemota = "";
+export const apiLocal =
+    (urlApiAmbiente && urlApiAmbiente.length > 0
+        ? urlApiAmbiente
+        : "http://localhost:5044/api/"
+    ).replace(/\/+$/, "") + "/";
 
 // criar um endereco da API dentro do axios
 export const api = axios.create({
