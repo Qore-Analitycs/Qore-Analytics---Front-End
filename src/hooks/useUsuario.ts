@@ -6,7 +6,10 @@ import type {
   ResumoPorCargo,
   Usuario,
 } from "@/@types/usuario";
-import { UsuarioService } from "@/services/usuarioService";
+import {
+  extrairMensagemErroUsuario,
+  UsuarioService,
+} from "@/services/usuarioService";
 import { toastErro, toastSucesso } from "@/utils/toast";
 
 export type UseUsuarioOptions = {
@@ -214,6 +217,33 @@ export function useUsuario(opcoes?: UseUsuarioOptions | boolean) {
     [listarU]
   );
 
+  const desativarU = useCallback(
+    async (id: string): Promise<boolean> => {
+      try {
+        await UsuarioService.desativar(id);
+        atualizarStore({
+          u: estadoStore.u.map((item) =>
+            item.id === id ? { ...item, ativo: false } : item
+          ),
+        });
+        if (consumidoresAutoLoad > 0) {
+          await listarU(estadoStore.filtrosAtivos, estadoStore.pagina);
+        }
+        toastSucesso("Usuário desativado com sucesso!");
+        return true;
+      } catch (error: unknown) {
+        const mensagemApi = extrairMensagemErroUsuario(
+          error,
+          "Erro ao desativar usuário"
+        );
+        console.error("Erro ao desativar usuário:", error);
+        toastErro(mensagemApi);
+        return false;
+      }
+    },
+    [listarU]
+  );
+
   useEffect(() => {
     if (!carregarAutomaticamente) return;
 
@@ -245,6 +275,7 @@ export function useUsuario(opcoes?: UseUsuarioOptions | boolean) {
     filtrosAtivos: estado.filtrosAtivos,
     cadastrarU,
     atualizarU,
+    desativarU,
     me: estado.me,
     getMe,
     listarU,

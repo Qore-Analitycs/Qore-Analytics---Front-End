@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
 import { faFolderOpen, faUser } from "@fortawesome/free-solid-svg-icons";
 import type { Projeto } from "@/@types/projeto";
@@ -6,6 +6,7 @@ import type { Usuario } from "@/@types/usuario";
 import Botao from "@/components/botao/botao";
 import Select, { type OpcaoSelect } from "@/components/select/select";
 import { useProjeto } from "@/hooks/useProjeto";
+import { normalizarTextoCargo } from "@/services/permissoes";
 import { ProjetoService } from "@/services/projetoService";
 import { UsuarioService } from "@/services/usuarioService";
 import { toastErro, toastSucesso } from "@/utils/toast";
@@ -15,6 +16,12 @@ export interface ModalAdicionarUsuarioProjetoProps {
   aberto: boolean;
   ehAdmin: boolean;
   onFechar: () => void;
+  usuarioInicialId?: string;
+  usuarioInicial?: Usuario | null;
+  onUsuarioAdicionado?: (
+    projetoAtualizado: Projeto,
+    usuarioId: string
+  ) => void;
 }
 
 /**
@@ -24,10 +31,15 @@ export default function ModalAdicionarUsuarioProjeto({
   aberto,
   ehAdmin,
   onFechar,
+  usuarioInicialId,
+  usuarioInicial,
+  onUsuarioAdicionado,
 }: ModalAdicionarUsuarioProjetoProps) {
   const { adicionarUsuarioProjeto } = useProjeto({
     carregarAutomaticamente: false,
   });
+
+  const usuarioInicialIdLimpo = (usuarioInicialId ?? "").trim();
 
   const [listaProjetos, setListaProjetos] = useState<Projeto[]>([]);
   const [listaUsuarios, setListaUsuarios] = useState<Usuario[]>([]);
@@ -36,15 +48,24 @@ export default function ModalAdicionarUsuarioProjeto({
   const [projetoSelecionado, setProjetoSelecionado] = useState<
     number | undefined
   >(undefined);
-  const [usuarioSelecionado, setUsuarioSelecionado] = useState<string>("");
+  const [usuarioSelecionado, setUsuarioSelecionado] = useState<string>(
+    usuarioInicialIdLimpo
+  );
   const [enviando, setEnviando] = useState(false);
   const [tentouEnviar, setTentouEnviar] = useState(false);
+  const usuarioInicialRef = useRef(usuarioInicial);
+
+  useEffect(() => {
+    usuarioInicialRef.current = usuarioInicial;
+  }, [usuarioInicial]);
+
+  const usuarioEfetivoSelecionado = usuarioInicialIdLimpo || usuarioSelecionado;
 
   const resetarFormulario = useCallback(() => {
     setProjetoSelecionado(undefined);
-    setUsuarioSelecionado("");
+    setUsuarioSelecionado(usuarioInicialIdLimpo);
     setTentouEnviar(false);
-  }, []);
+  }, [usuarioInicialIdLimpo]);
 
   const fecharModal = useCallback(() => {
     if (enviando) return;
@@ -54,11 +75,11 @@ export default function ModalAdicionarUsuarioProjeto({
 
   useEffect(() => {
     if (!aberto || !ehAdmin) {
-      delete document.body.dataset.modalAberto;
       return;
     }
 
     let ativo = true;
+    const modalAnteriorAberto = document.body.dataset.modalAberto;
     document.body.dataset.modalAberto = "true";
 
     const carregarOpcoes = async () => {
@@ -71,7 +92,20 @@ export default function ModalAdicionarUsuarioProjeto({
 
         if (!ativo) return;
         setListaProjetos(respostaProjetos.itens);
-        setListaUsuarios(respostaUsuarios.itens);
+
+        const usuariosCarregados = [...respostaUsuarios.itens];
+        const usuarioPreSelecionado = usuarioInicialRef.current;
+        if (
+          usuarioPreSelecionado &&
+          usuarioPreSelecionado.id &&
+          usuarioPreSelecionado.ativo &&
+          !usuariosCarregados.some(
+            (item) => item.id === usuarioPreSelecionado.id
+          )
+        ) {
+          usuariosCarregados.unshift(usuarioPreSelecionado);
+        }
+        setListaUsuarios(usuariosCarregados);
       } catch (error) {
         console.error("Erro ao carregar dados para vínculo:", error);
         if (ativo) {
@@ -84,22 +118,44 @@ export default function ModalAdicionarUsuarioProjeto({
       }
     };
 
+    void carregarOpcoes();
+
+    return () => {
+      ativo = false;
+      if (modalAnteriorAberto === undefined) {
+        delete document.body.dataset.modalAberto;
+      } else {
+        document.body.dataset.modalAberto = modalAnteriorAberto;
+      }
+    };
+  }, [aberto, ehAdmin, usuarioInicialIdLimpo]);
+
+  useEffect(() => {
+    if (!aberto || !ehAdmin) return;
+
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape" && !enviando) {
+        event.stopImmediatePropagation();
         resetarFormulario();
         onFechar();
       }
     };
 
-    void carregarOpcoes();
     window.addEventListener("keydown", handleKeyDown);
-
     return () => {
-      ativo = false;
-      delete document.body.dataset.modalAberto;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [aberto, ehAdmin, enviando, onFechar, resetarFormulario]);
+
+  const projetosDisponiveis = useMemo(() => {
+    if (!usuarioInicialIdLimpo) {
+      return listaProjetos;
+    }
+    return listaProjetos.filter(
+      (item) =>
+        !(item.usuarios ?? []).some((u) => u.id === usuarioInicialIdLimpo)
+    );
+  }, [listaProjetos, usuarioInicialIdLimpo]);
 
   const projetoAtual = useMemo(
     () => listaProjetos.find((item) => item.id === projetoSelecionado),
@@ -113,11 +169,11 @@ export default function ModalAdicionarUsuarioProjeto({
 
   const opcoesProjeto = useMemo<OpcaoSelect[]>(
     () =>
-      listaProjetos.map((item) => ({
+      projetosDisponiveis.map((item) => ({
         valor: String(item.id),
         texto: item.empresa ? `${item.nome} — ${item.empresa}` : item.nome,
       })),
-    [listaProjetos]
+    [projetosDisponiveis]
   );
 
   const usuariosDisponiveis = useMemo(
@@ -129,7 +185,7 @@ export default function ModalAdicionarUsuarioProjeto({
   const opcoesUsuario = useMemo<OpcaoSelect[]>(
     () =>
       usuariosDisponiveis.map((usuario) => {
-        const cargoTexto = usuario.cargo?.nome?.trim() || "Sem cargo";
+        const cargoTexto = normalizarTextoCargo(usuario.cargo) || "Sem cargo";
         return {
           valor: usuario.id,
           texto: `${usuario.nome} (${cargoTexto}) — ${usuario.email}`,
@@ -158,7 +214,7 @@ export default function ModalAdicionarUsuarioProjeto({
 
     const novoProjeto = listaProjetos.find((item) => item.id === idNumerico);
     const jaVinculado = (novoProjeto?.usuarios ?? []).some(
-      (u) => u.id === usuarioSelecionado
+      (u) => u.id === usuarioEfetivoSelecionado
     );
     if (jaVinculado) {
       setUsuarioSelecionado("");
@@ -176,7 +232,7 @@ export default function ModalAdicionarUsuarioProjeto({
 
     setTentouEnviar(true);
 
-    if (projetoSelecionado === undefined || !usuarioSelecionado.trim()) {
+    if (projetoSelecionado === undefined || !usuarioEfetivoSelecionado.trim()) {
       toastErro("Selecione um projeto e um usuário existente.");
       return;
     }
@@ -185,12 +241,14 @@ export default function ModalAdicionarUsuarioProjeto({
     try {
       const atualizado = await adicionarUsuarioProjeto(
         projetoSelecionado,
-        usuarioSelecionado
+        usuarioEfetivoSelecionado
       );
 
       if (atualizado) {
         toastSucesso("Usuário adicionado ao projeto com sucesso!");
+        const usuarioVinculadoId = usuarioEfetivoSelecionado;
         resetarFormulario();
+        onUsuarioAdicionado?.(atualizado, usuarioVinculadoId);
         onFechar();
       }
     } finally {
@@ -199,7 +257,12 @@ export default function ModalAdicionarUsuarioProjeto({
   }
 
   const projetoInvalido = tentouEnviar && projetoSelecionado === undefined;
-  const usuarioInvalido = tentouEnviar && !usuarioSelecionado.trim();
+  const usuarioInvalido =
+    tentouEnviar && !usuarioEfetivoSelecionado.trim();
+  const semProjetosDisponiveis =
+    !carregandoDados &&
+    Boolean(usuarioInicialIdLimpo) &&
+    projetosDisponiveis.length === 0;
   const semUsuariosDisponiveis =
     !carregandoDados &&
     projetoSelecionado !== undefined &&
@@ -253,7 +316,9 @@ export default function ModalAdicionarUsuarioProjeto({
               placeholder={
                 carregandoDados
                   ? "Carregando projetos..."
-                  : "Selecione um projeto"
+                  : semProjetosDisponiveis
+                    ? "Usuário já vinculado a todos os projetos"
+                    : "Selecione um projeto"
               }
               icone={faFolderOpen}
               opcoes={opcoesProjeto}
@@ -263,7 +328,7 @@ export default function ModalAdicionarUsuarioProjeto({
                   : ""
               }
               onChange={handleSelecionarProjeto}
-              disabled={enviando || carregandoDados}
+              disabled={enviando || carregandoDados || semProjetosDisponiveis}
             />
           </div>
 
@@ -284,9 +349,14 @@ export default function ModalAdicionarUsuarioProjeto({
               }
               icone={faUser}
               opcoes={opcoesUsuario}
-              value={usuarioSelecionado}
+              value={usuarioEfetivoSelecionado}
               onChange={(valor) => setUsuarioSelecionado(valor)}
-              disabled={enviando || carregandoDados || semUsuariosDisponiveis}
+              disabled={
+                enviando ||
+                carregandoDados ||
+                semUsuariosDisponiveis ||
+                Boolean(usuarioInicialIdLimpo)
+              }
             />
           </div>
 
@@ -326,7 +396,12 @@ export default function ModalAdicionarUsuarioProjeto({
             <Botao
               texto={enviando ? "Vinculando..." : "Adicionar usuário"}
               type="submit"
-              disabled={enviando || carregandoDados || semUsuariosDisponiveis}
+              disabled={
+                enviando ||
+                carregandoDados ||
+                semProjetosDisponiveis ||
+                semUsuariosDisponiveis
+              }
             />
           </div>
         </form>

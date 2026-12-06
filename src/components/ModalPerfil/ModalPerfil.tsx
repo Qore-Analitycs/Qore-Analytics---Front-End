@@ -1,28 +1,61 @@
-import { useEffect, useState, type FormEvent } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
 import styles from "./ModalPerfil.module.css";
 import Input from "../input/input";
-import { faEnvelope, faLock, faUser } from "@fortawesome/free-solid-svg-icons";
+import {
+  faBriefcase,
+  faBuilding,
+  faDiagramProject,
+  faEnvelope,
+  faLock,
+  faUser,
+} from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Botao from "../botao/botao";
 import { createPortal } from "react-dom";
 import { logout } from "@/services/authService";
 import { toast } from "react-toastify";
 import { useRouter } from "next/router";
 import { useUsuario } from "@/hooks/useUsuario";
+import { usePermissaoAdmin } from "@/hooks/usePermissaoAdmin";
 import * as yup from "yup";
 import { atualizarUsuarioSchema } from "@/hooks/useValidacao";
 import type {
   AtualizarUsuario,
   ProjetoVinculadoUsuario,
+  Usuario,
 } from "@/@types/usuario";
+import { resolverUrlEvidencia } from "@/services/api";
 import {
+  cargoEhAdmin,
+  extrairCargoDeUsuario,
+  normalizarCargo,
+  normalizarTextoCargo,
+  type PerfilUsuario,
+} from "@/services/permissoes";
+import {
+  extrairMensagemErroUsuario,
   extrairVinculosUsuarioPerfil,
   UsuarioService,
   type VinculosUsuarioPerfil,
 } from "@/services/usuarioService";
+import ModalAdicionarUsuarioProjeto from "../modalAdicionarUsuarioProjeto/ModalAdicionarUsuarioProjeto";
 
-interface ModalPerfilProps {
+export type ModalPerfilVariante = "perfil" | "admin";
+
+export interface ModalPerfilProps {
   aberto: boolean;
   onFechar: () => void;
+  variante?: ModalPerfilVariante;
+  usuarioId?: string | null;
+  onAdicionarProjeto?: (usuario: Usuario) => void;
+  onUsuarioAtualizado?: (usuario: Usuario) => void;
 }
 
 type EstadoVinculosPerfil = {
@@ -36,16 +69,29 @@ const VINCULOS_VAZIOS: VinculosUsuarioPerfil = {
   projetos: [],
 };
 
-export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
+export default function ModalPerfil({
+  aberto,
+  onFechar,
+  variante = "perfil",
+  usuarioId: usuarioIdAlvo,
+  onAdicionarProjeto,
+  onUsuarioAtualizado,
+}: ModalPerfilProps) {
   const router = useRouter();
-  const { atualizarU } = useUsuario({
+  const { ehAdmin, carregandoPermissao } = usePermissaoAdmin();
+  const { atualizarU, desativarU } = useUsuario({
+    carregarAutomaticamente: false,
     buscarPerfilLogado: false,
   });
+
+  const isVarianteAdmin = variante === "admin";
+  const usuarioIdAlvoLimpo = (usuarioIdAlvo ?? "").trim();
 
   const [usuarioId, setUsuarioId] = useState("");
   const [nome, setNome] = useState<string>("");
   const [email, setEmail] = useState("");
   const [cargo, setCargo] = useState("");
+  const [perfilLogado, setPerfilLogado] = useState<PerfilUsuario | null>(null);
   const [pathFoto, setPathFoto] = useState<string | null>(null);
 
   const [senhaAtual, setSenhaAtual] = useState("");
@@ -63,9 +109,70 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
   const [recarregandoVinculos, setRecarregandoVinculos] = useState(false);
   const [tentativaVinculos, setTentativaVinculos] = useState(0);
 
-  // Buscar dados e vínculos do usuário atual quando abrir o modal
+  // Estado exclusivo da variante Admin (somente leitura)
+  const [estadoAdmin, setEstadoAdmin] = useState<{
+    chave: string | null;
+    usuario: Usuario | null;
+    erro: string | null;
+  }>({
+    chave: null,
+    usuario: null,
+    erro: null,
+  });
+  const [urlImagemComErro, setUrlImagemComErro] = useState<string | null>(null);
+  const [confirmandoUsuarioId, setConfirmandoUsuarioId] = useState<
+    string | null
+  >(null);
+  const [desativando, setDesativando] = useState(false);
+  const [modalAdicionarProjetoAberto, setModalAdicionarProjetoAberto] =
+    useState(false);
+  const [tentativaAdmin, setTentativaAdmin] = useState(0);
+
+  const onUsuarioAtualizadoRef = useRef(onUsuarioAtualizado);
   useEffect(() => {
-    if (!aberto) return;
+    onUsuarioAtualizadoRef.current = onUsuarioAtualizado;
+  }, [onUsuarioAtualizado]);
+
+  const chaveRequisicaoAdmin =
+    aberto && isVarianteAdmin && !carregandoPermissao && ehAdmin && usuarioIdAlvoLimpo
+      ? `${usuarioIdAlvoLimpo}:${tentativaAdmin}`
+      : null;
+
+  const erroValidacaoAdmin = !isVarianteAdmin
+    ? null
+    : carregandoPermissao
+      ? null
+      : !ehAdmin
+        ? "Acesso restrito a administradores."
+        : !usuarioIdAlvoLimpo
+          ? "Usuário não identificado para visualização."
+          : null;
+
+  const carregandoAdmin =
+    Boolean(aberto && isVarianteAdmin) &&
+    (carregandoPermissao ||
+      (erroValidacaoAdmin === null &&
+        chaveRequisicaoAdmin !== null &&
+        estadoAdmin.chave !== chaveRequisicaoAdmin));
+
+  const erroAdmin =
+    erroValidacaoAdmin ??
+    (chaveRequisicaoAdmin !== null && estadoAdmin.chave === chaveRequisicaoAdmin
+      ? estadoAdmin.erro
+      : null);
+
+  const usuarioAdmin =
+    chaveRequisicaoAdmin !== null && estadoAdmin.chave === chaveRequisicaoAdmin
+      ? estadoAdmin.usuario
+      : null;
+
+  const confirmandoDesativacao =
+    Boolean(aberto && isVarianteAdmin && usuarioAdmin) &&
+    confirmandoUsuarioId === usuarioAdmin?.id;
+
+  // Buscar dados e vínculos do usuário atual quando abrir o modal (variante padrão)
+  useEffect(() => {
+    if (!aberto || isVarianteAdmin) return;
     let ativo = true;
 
     async function carregarPerfil() {
@@ -80,7 +187,12 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
         setUsuarioId(idAtual);
         setNome(nomeAtual);
         setEmail(emailAtual);
-        setCargo(dados.cargo || dados.Cargo || "");
+        setCargo(
+          normalizarTextoCargo(
+            dados.cargo ?? dados.Cargo ?? dados.perfil ?? dados.Perfil ?? ""
+          )
+        );
+        setPerfilLogado(extrairCargoDeUsuario(dados));
         setPathFoto(dados.pathFoto || dados.PathFoto || null);
 
         try {
@@ -131,7 +243,63 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
     return () => {
       ativo = false;
     };
-  }, [aberto, tentativaVinculos]);
+  }, [aberto, isVarianteAdmin, tentativaVinculos]);
+
+  // Buscar dados do usuário alvo via GET /api/usuarios/{id} na variante Admin
+  useEffect(() => {
+    if (!chaveRequisicaoAdmin || !usuarioIdAlvoLimpo) {
+      return;
+    }
+
+    let ativo = true;
+    const chaveAlvo = chaveRequisicaoAdmin;
+
+    async function carregarUsuarioPorId() {
+      try {
+        const dados = await UsuarioService.buscarPorId(usuarioIdAlvoLimpo);
+        if (!ativo) return;
+
+        setEstadoAdmin({
+          chave: chaveAlvo,
+          usuario: dados,
+          erro: null,
+        });
+      } catch (error) {
+        if (!ativo) return;
+        console.error("Erro ao carregar perfil do usuário alvo:", error);
+        setEstadoAdmin({
+          chave: chaveAlvo,
+          usuario: null,
+          erro: extrairMensagemErroUsuario(
+            error,
+            "Não foi possível carregar os dados do usuário."
+          ),
+        });
+      }
+    }
+
+    void carregarUsuarioPorId();
+
+    return () => {
+      ativo = false;
+    };
+  }, [chaveRequisicaoAdmin, usuarioIdAlvoLimpo]);
+
+  const recarregarUsuarioAdminSilencioso = useCallback(async () => {
+    if (!chaveRequisicaoAdmin || !usuarioIdAlvoLimpo) return;
+
+    try {
+      const dados = await UsuarioService.buscarPorId(usuarioIdAlvoLimpo);
+      setEstadoAdmin({
+        chave: chaveRequisicaoAdmin,
+        usuario: dados,
+        erro: null,
+      });
+      onUsuarioAtualizadoRef.current?.(dados);
+    } catch (error) {
+      console.error("Erro ao atualizar dados do usuário alvo:", error);
+    }
+  }, [chaveRequisicaoAdmin, usuarioIdAlvoLimpo]);
 
   const carregandoVinculos = !estadoVinculos.carregado || recarregandoVinculos;
 
@@ -152,16 +320,99 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
 
   // Controle do modal
   useEffect(() => {
-    if (aberto) {
-      document.body.dataset.modalAberto = "true";
-    } else {
-      delete document.body.dataset.modalAberto;
-    }
+    if (!aberto) return;
+
+    const modalAnteriorAberto = document.body.dataset.modalAberto;
+    document.body.dataset.modalAberto = "true";
 
     return () => {
-      delete document.body.dataset.modalAberto;
+      if (modalAnteriorAberto === undefined) {
+        delete document.body.dataset.modalAberto;
+      } else {
+        document.body.dataset.modalAberto = modalAnteriorAberto;
+      }
     };
   }, [aberto]);
+
+  const fecharModalSeguro = useCallback(() => {
+    if (desativando || modalAdicionarProjetoAberto) return;
+    setConfirmandoUsuarioId(null);
+    setModalAdicionarProjetoAberto(false);
+    onFechar();
+  }, [desativando, modalAdicionarProjetoAberto, onFechar]);
+
+  useEffect(() => {
+    if (!aberto || !isVarianteAdmin) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        fecharModalSeguro();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [aberto, isVarianteAdmin, fecharModalSeguro]);
+
+  const vinculosAdmin = useMemo<VinculosUsuarioPerfil>(
+    () =>
+      usuarioAdmin
+        ? extrairVinculosUsuarioPerfil([usuarioAdmin])
+        : VINCULOS_VAZIOS,
+    [usuarioAdmin]
+  );
+
+  const handleAbrirAdicionarProjeto = () => {
+    if (!usuarioAdmin || !usuarioAdmin.ativo || desativando) return;
+
+    if (onAdicionarProjeto) {
+      onAdicionarProjeto(usuarioAdmin);
+      return;
+    }
+
+    setModalAdicionarProjetoAberto(true);
+  };
+
+  const handleConfirmarDesativacao = async () => {
+    if (
+      !usuarioAdmin ||
+      !usuarioAdmin.ativo ||
+      desativando ||
+      !chaveRequisicaoAdmin
+    ) {
+      return;
+    }
+
+    setDesativando(true);
+    try {
+      const sucesso = await desativarU(usuarioAdmin.id);
+      if (!sucesso) return;
+
+      const atualizadoFallback: Usuario = { ...usuarioAdmin, ativo: false };
+      setEstadoAdmin({
+        chave: chaveRequisicaoAdmin,
+        usuario: atualizadoFallback,
+        erro: null,
+      });
+      setConfirmandoUsuarioId(null);
+
+      try {
+        const atualizadoApi = await UsuarioService.buscarPorId(usuarioAdmin.id);
+        setEstadoAdmin({
+          chave: chaveRequisicaoAdmin,
+          usuario: atualizadoApi,
+          erro: null,
+        });
+        onUsuarioAtualizadoRef.current?.(atualizadoApi);
+      } catch {
+        onUsuarioAtualizadoRef.current?.(atualizadoFallback);
+      }
+    } finally {
+      setDesativando(false);
+    }
+  };
 
   // Atualizar perfil
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -238,6 +489,403 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
     return null;
   }
 
+  if (isVarianteAdmin) {
+    const nomeAdminExibicao =
+      usuarioAdmin?.nome?.trim() ||
+      (carregandoAdmin ? "Carregando..." : "Usuário");
+    const emailAdminExibicao =
+      usuarioAdmin?.email?.trim() || (carregandoAdmin ? "Carregando..." : "—");
+    const cargoAdminExibicao =
+      normalizarTextoCargo(usuarioAdmin?.cargo) ||
+      (carregandoAdmin ? "Carregando..." : "Sem cargo");
+    const imagemBruta = usuarioAdmin?.imagem?.trim() || "";
+    const imagemAdminUrl = imagemBruta
+      ? resolverUrlEvidencia(imagemBruta) || imagemBruta
+      : "";
+    const exibirFotoAdmin =
+      Boolean(imagemAdminUrl) && urlImagemComErro !== imagemAdminUrl;
+    const usuarioAtivo = usuarioAdmin?.ativo ?? false;
+    const usuarioAdminEhAdmin = cargoEhAdmin(usuarioAdmin);
+    const podeTentarNovamente =
+      ehAdmin && Boolean(usuarioIdAlvoLimpo) && Boolean(erroAdmin);
+
+    return (
+      <>
+        {createPortal(
+          <div className={styles.overlay} onClick={fecharModalSeguro}>
+            <section
+              className={styles.modal}
+              onClick={(event) => event.stopPropagation()}
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="titulo-modal"
+            >
+              {/* COLUNA LATERAL SOMENTE LEITURA */}
+              <aside className={`${styles.sidebar} ${styles.sidebarAdmin}`}>
+                <div className={styles.avatar}>
+                  {exibirFotoAdmin ? (
+                    <img
+                      src={imagemAdminUrl}
+                      alt={`Foto de ${nomeAdminExibicao}`}
+                      onError={() => setUrlImagemComErro(imagemAdminUrl)}
+                    />
+                  ) : (
+                    nomeAdminExibicao.trim().charAt(0).toUpperCase() || "U"
+                  )}
+                </div>
+
+                <h2>{nomeAdminExibicao}</h2>
+
+                <p className={styles.emailSidebar}>{emailAdminExibicao}</p>
+
+                <div className={styles.statusRow}>
+                  <span className={styles.roleBadge}>
+                    <img src="/func.png" alt="" className={styles.inputIcon} />
+                    {cargoAdminExibicao}
+                  </span>
+
+                  {usuarioAdmin && (
+                    <span
+                      className={`${styles.statusBadge} ${
+                        !usuarioAtivo ? styles.statusBadgeInativo : ""
+                      }`}
+                    >
+                      {usuarioAtivo ? "Ativo" : "Inativo"}
+                    </span>
+                  )}
+                </div>
+
+                <div className={styles.sidebarDivider}></div>
+
+                <div className={styles.profileInfo}>
+                  <div className={styles.metaItem}>
+                    <span className={styles.metaLabel}>Empresa</span>
+                    {carregandoAdmin ? (
+                      <p className={styles.estadoVinculo}>Carregando...</p>
+                    ) : erroAdmin ? (
+                      <p className={styles.semVinculo}>—</p>
+                    ) : vinculosAdmin.empresas.length === 0 ? (
+                      <p className={styles.semVinculo}>—</p>
+                    ) : (
+                      <ul className={styles.listaVinculos}>
+                        {vinculosAdmin.empresas.map((empresaNome) => (
+                          <li
+                            key={empresaNome}
+                            className={styles.itemVinculo}
+                            title={empresaNome}
+                          >
+                            {empresaNome}
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+
+                  <div className={styles.metaItem}>
+                    <span className={styles.metaLabel}>Projetos</span>
+                    {carregandoAdmin ? (
+                      <p className={styles.estadoVinculo}>Carregando...</p>
+                    ) : erroAdmin ? (
+                      <p className={styles.semVinculo}>—</p>
+                    ) : usuarioAdminEhAdmin ? (
+                      <ul className={styles.listaVinculos}>
+                        <li className={styles.itemVinculo} title="Todos">
+                          Todos
+                        </li>
+                      </ul>
+                    ) : vinculosAdmin.projetos.length === 0 ? (
+                      <p className={styles.semVinculo}>
+                        Nenhum projeto vinculado
+                      </p>
+                    ) : (
+                      <ul className={styles.listaVinculos}>
+                        {vinculosAdmin.projetos.map(
+                          (
+                            projetoItem: ProjetoVinculadoUsuario,
+                            indice: number
+                          ) => (
+                            <li
+                              key={
+                                projetoItem.id > 0
+                                  ? `projeto-${projetoItem.id}`
+                                  : `projeto-${indice}-${projetoItem.nome}`
+                              }
+                              className={styles.itemVinculo}
+                              title={projetoItem.nome}
+                            >
+                              {projetoItem.nome}
+                            </li>
+                          )
+                        )}
+                      </ul>
+                    )}
+                  </div>
+                </div>
+              </aside>
+
+              {/* ÁREA PRINCIPAL SOMENTE LEITURA */}
+              <div className={`${styles.content} ${styles.contentAdmin}`}>
+                <div>
+                  <header className={styles.cabecalho}>
+                    <button
+                      type="button"
+                      className={styles.fechar}
+                      onClick={fecharModalSeguro}
+                      disabled={desativando}
+                      aria-label="Fechar modal"
+                    >
+                      ×
+                    </button>
+
+                    <p className={styles.eyebrow}>
+                      Visualização do administrador
+                    </p>
+
+                    <h1 id="titulo-modal">Perfil do usuário</h1>
+                  </header>
+
+                  {carregandoAdmin ? (
+                    <div className={styles.adminEstadoBox} role="status">
+                      <p className={styles.adminEstadoTexto}>
+                        Carregando dados do usuário...
+                      </p>
+                    </div>
+                  ) : erroAdmin ? (
+                    <div className={styles.adminEstadoBox} role="alert">
+                      <p className={styles.adminEstadoErro}>{erroAdmin}</p>
+                      <div className={styles.adminEstadoAcoes}>
+                        {podeTentarNovamente && (
+                          <Botao
+                            type="button"
+                            variante="laranja"
+                            tamanho="compacto"
+                            texto="Tentar novamente"
+                            onPress={() =>
+                              setTentativaAdmin((anterior) => anterior + 1)
+                            }
+                          />
+                        )}
+                        <Botao
+                          type="button"
+                          variante="cancelar"
+                          tamanho="compacto"
+                          texto="Fechar"
+                          onPress={fecharModalSeguro}
+                        />
+                      </div>
+                    </div>
+                  ) : usuarioAdmin ? (
+                    <div className={styles.adminBody}>
+                      <div className={styles.readOnlyField}>
+                        <span className={styles.readOnlyLabel}>Nome</span>
+                        <div className={styles.readOnlyValueBox}>
+                          <FontAwesomeIcon
+                            icon={faUser}
+                            className={styles.readOnlyIcon}
+                          />
+                          <span className={styles.readOnlyText}>
+                            {usuarioAdmin.nome || "Não informado"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className={styles.readOnlyField}>
+                        <span className={styles.readOnlyLabel}>Email</span>
+                        <div className={styles.readOnlyValueBox}>
+                          <FontAwesomeIcon
+                            icon={faEnvelope}
+                            className={styles.readOnlyIcon}
+                          />
+                          <span className={styles.readOnlyText}>
+                            {usuarioAdmin.email || "Não informado"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className={styles.twoColumns}>
+                        <div className={styles.readOnlyField}>
+                          <span className={styles.readOnlyLabel}>Cargo</span>
+                          <div className={styles.readOnlyValueBox}>
+                            <FontAwesomeIcon
+                              icon={faBriefcase}
+                              className={styles.readOnlyIcon}
+                            />
+                            <span className={styles.readOnlyText}>
+                              {normalizarTextoCargo(usuarioAdmin.cargo) ||
+                                "Não informado"}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className={styles.readOnlyField}>
+                          <span className={styles.readOnlyLabel}>Status</span>
+                          <div className={styles.readOnlyValueBox}>
+                            <span
+                              className={`${styles.readOnlyStatusDot} ${
+                                usuarioAtivo
+                                  ? styles.readOnlyStatusDotAtivo
+                                  : styles.readOnlyStatusDotInativo
+                              }`}
+                              aria-hidden="true"
+                            />
+                            <span className={styles.readOnlyText}>
+                              {usuarioAtivo ? "Ativo" : "Inativo"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className={styles.readOnlyField}>
+                        <span className={styles.readOnlyLabel}>Empresa</span>
+                        <div className={styles.readOnlyValueBox}>
+                          <FontAwesomeIcon
+                            icon={faBuilding}
+                            className={styles.readOnlyIcon}
+                          />
+                          <span className={styles.readOnlyText}>
+                            {vinculosAdmin.empresas.length > 0
+                              ? vinculosAdmin.empresas.join(", ")
+                              : "Nenhuma empresa vinculada"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className={styles.readOnlyField}>
+                        <span className={styles.readOnlyLabel}>
+                          Projetos vinculados
+                        </span>
+                        <div className={styles.projetosReadOnlyBox}>
+                          {usuarioAdminEhAdmin ? (
+                            <span className={styles.projetoChipReadOnly}>
+                              <FontAwesomeIcon
+                                icon={faDiagramProject}
+                                className={styles.readOnlyIcon}
+                              />
+                              Todos
+                            </span>
+                          ) : vinculosAdmin.projetos.length > 0 ? (
+                            vinculosAdmin.projetos.map(
+                              (
+                                projetoItem: ProjetoVinculadoUsuario,
+                                indice: number
+                              ) => (
+                                <span
+                                  key={
+                                    projetoItem.id > 0
+                                      ? `admin-projeto-${projetoItem.id}`
+                                      : `admin-projeto-${indice}-${projetoItem.nome}`
+                                  }
+                                  className={styles.projetoChipReadOnly}
+                                >
+                                  <FontAwesomeIcon
+                                    icon={faDiagramProject}
+                                    className={styles.readOnlyIcon}
+                                  />
+                                  {projetoItem.nome}
+                                </span>
+                              )
+                            )
+                          ) : (
+                            <p className={styles.semProjetosReadOnly}>
+                              Nenhum projeto vinculado
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
+
+                {!carregandoAdmin && !erroAdmin && usuarioAdmin && (
+                  <>
+                    {confirmandoDesativacao ? (
+                      <div className={styles.confirmacaoBox} role="alert">
+                        <p className={styles.confirmacaoTexto}>
+                          Deseja realmente desativar {usuarioAdmin.nome}?
+                        </p>
+                        <div className={styles.confirmacaoAcoes}>
+                          <Botao
+                            type="button"
+                            variante="cancelar"
+                            tamanho="compacto"
+                            texto="Cancelar"
+                            disabled={desativando}
+                            onPress={() => setConfirmandoUsuarioId(null)}
+                          />
+                          <Botao
+                            type="button"
+                            variante="vermelho"
+                            tamanho="compacto"
+                            className={styles.botaoConfirmarDesativar}
+                            texto={
+                              desativando
+                                ? "Desativando..."
+                                : "Confirmar desativação"
+                            }
+                            disabled={desativando}
+                            onPress={() => void handleConfirmarDesativacao()}
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className={styles.adminActions}>
+                        <Botao
+                          type="button"
+                          variante="laranja"
+                          tamanho="compacto"
+                          texto="Adicionar a um projeto"
+                          disabled={desativando || !usuarioAtivo}
+                          title={
+                            !usuarioAtivo
+                              ? "Usuário inativo não pode ser adicionado a projetos"
+                              : undefined
+                          }
+                          onPress={handleAbrirAdicionarProjeto}
+                        />
+
+                        <Botao
+                          type="button"
+                          variante="cancelar"
+                          tamanho="compacto"
+                          className={styles.botaoDesativar}
+                          texto={
+                            usuarioAtivo
+                              ? desativando
+                                ? "Desativando..."
+                                : "Desativar usuário"
+                              : "Usuário desativado"
+                          }
+                          disabled={desativando || !usuarioAtivo}
+                          onPress={() =>
+                            setConfirmandoUsuarioId(usuarioAdmin.id)
+                          }
+                        />
+                      </div>
+                    )}
+                  </>
+                )}
+              </div>
+            </section>
+          </div>,
+          document.body
+        )}
+
+        {ehAdmin && !onAdicionarProjeto && (
+          <ModalAdicionarUsuarioProjeto
+            aberto={aberto && modalAdicionarProjetoAberto}
+            ehAdmin={ehAdmin}
+            usuarioInicialId={usuarioAdmin?.id}
+            usuarioInicial={usuarioAdmin}
+            onFechar={() => setModalAdicionarProjetoAberto(false)}
+            onUsuarioAdicionado={() => {
+              void recarregarUsuarioAdminSilencioso();
+            }}
+          />
+        )}
+      </>
+    );
+  }
+
   return createPortal(
     <div className={styles.overlay} onClick={onFechar}>
       <section
@@ -311,7 +959,13 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
 
             <div className={styles.metaItem}>
               <span className={styles.metaLabel}>Projeto</span>
-              {carregandoVinculos ? (
+              {perfilLogado === "ADMIN" || normalizarCargo(cargo) === "ADMIN" ? (
+                <ul className={styles.listaVinculos}>
+                  <li className={styles.itemVinculo} title="Todos">
+                    Todos
+                  </li>
+                </ul>
+              ) : carregandoVinculos ? (
                 <p className={styles.estadoVinculo}>Carregando...</p>
               ) : estadoVinculos.erro ? (
                 <p className={styles.semVinculo}>—</p>
