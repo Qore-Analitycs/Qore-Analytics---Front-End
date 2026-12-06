@@ -7,6 +7,7 @@ import {
   ProjetoService,
 } from "@/services/projetoService";
 import { UsuarioService } from "@/services/usuarioService";
+import { cargoEhAdmin } from "@/services/permissoes";
 
 const TAMANHO_PAGINA_PROJETOS = 100;
 
@@ -65,7 +66,8 @@ const extrairIdsProjetosUsuario = (usuario: UsuarioSessaoMe): Set<number> => {
 
 /**
  * Filtra os projetos retornados pela API mantendo apenas aqueles
- * em que o usuário autenticado está explicitamente vinculado.
+ * em que o usuário autenticado está explicitamente vinculado
+ * (ou todos os projetos quando o usuário possui perfil ADMIN).
  */
 export function filtrarProjetosVinculadosAoUsuario(
   projetos: Projeto[],
@@ -73,6 +75,10 @@ export function filtrarProjetosVinculadosAoUsuario(
 ): Projeto[] {
   if (!usuario || !Array.isArray(projetos) || projetos.length === 0) {
     return [];
+  }
+
+  if (cargoEhAdmin(usuario)) {
+    return projetos;
   }
 
   const usuarioId = normalizarTexto(
@@ -272,6 +278,7 @@ export function useProjetosVinculadosUsuario() {
   return {
     usuarioAtual,
     projetosVinculados,
+    ehAdmin: cargoEhAdmin(usuarioAtual),
     carregando,
     erro,
     recarregar,

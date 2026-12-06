@@ -19,6 +19,7 @@ import {
   UsuarioService,
   type VinculosUsuarioPerfil,
 } from "@/services/usuarioService";
+import { normalizarCargo } from "@/services/permissoes";
 
 interface ModalPerfilProps {
   aberto: boolean;
@@ -311,7 +312,11 @@ export default function ModalPerfil({ aberto, onFechar }: ModalPerfilProps) {
 
             <div className={styles.metaItem}>
               <span className={styles.metaLabel}>Projeto</span>
-              {carregandoVinculos ? (
+              {normalizarCargo(cargo) === "ADMIN" ? (
+                <p className={styles.semVinculo}>
+                  Todos os projetos (acesso global)
+                </p>
+              ) : carregandoVinculos ? (
                 <p className={styles.estadoVinculo}>Carregando...</p>
               ) : estadoVinculos.erro ? (
                 <p className={styles.semVinculo}>—</p>

@@ -145,7 +145,7 @@ const Select = ({
                     </span>
 
                     <span
-                        className={`${styles.iconeSeta} ${aberto ? styles.iconeSetaAberto : ""
+                        className={`${styles.iconeSeta} ${aberto && !disabled ? styles.iconeSetaAberto : ""
                             }`}
                         aria-hidden="true"
                     >
@@ -154,7 +154,7 @@ const Select = ({
                 </button>
 
                 {/* Lista do Dropdown colada e 100% alinhada embaixo */}
-                {aberto && (
+                {aberto && !disabled && (
                     <ul
                         id={listboxId}
                         role="listbox"

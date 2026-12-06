@@ -8,6 +8,7 @@ import Select, { type OpcaoSelect } from "@/components/select/select";
 import { useProjeto } from "@/hooks/useProjeto";
 import { ProjetoService } from "@/services/projetoService";
 import { UsuarioService } from "@/services/usuarioService";
+import { cargoEhAdmin } from "@/services/permissoes";
 import { toastErro, toastSucesso } from "@/utils/toast";
 import styles from "./ModalAdicionarUsuarioProjeto.module.css";
 
@@ -122,7 +123,10 @@ export default function ModalAdicionarUsuarioProjeto({
 
   const usuariosDisponiveis = useMemo(
     () =>
-      listaUsuarios.filter((usuario) => !usuariosVinculadosIds.has(usuario.id)),
+      listaUsuarios.filter(
+        (usuario) =>
+          !cargoEhAdmin(usuario) && !usuariosVinculadosIds.has(usuario.id)
+      ),
     [listaUsuarios, usuariosVinculadosIds]
   );
 

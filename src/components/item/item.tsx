@@ -17,6 +17,7 @@ import {
   PlaywrightService,
 } from "@/services/playwrightService";
 import { toastErro, toastSucesso } from "@/utils/toast";
+import { cargoEhAdmin } from "@/services/permissoes";
 
 type PageType =
   | "historicoTestes"
@@ -80,6 +81,10 @@ const formatarAssinanteDod = (
 };
 
 const formatarProjetoUsuario = (usuario: Usuario): string => {
+  if (cargoEhAdmin(usuario)) {
+    return "Todos os projetos";
+  }
+
   if (usuario.projeto !== undefined && usuario.projeto !== null) {
     if (typeof usuario.projeto === "number") {
       return `#${usuario.projeto}`;

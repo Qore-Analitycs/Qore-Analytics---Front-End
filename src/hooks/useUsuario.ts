@@ -66,6 +66,25 @@ const subscribe = (listener: () => void) => {
 const getSnapshot = () => estadoStore;
 const getServerSnapshot = () => ESTADO_INICIAL;
 
+const extrairMensagemErroApi = (error: unknown, fallback: string): string => {
+  const axiosError = error as {
+    response?: {
+      data?: string | { mensagem?: string; message?: string; title?: string };
+    };
+  };
+  const dataErro = axiosError?.response?.data;
+
+  if (typeof dataErro === "string" && dataErro.trim()) {
+    return dataErro;
+  }
+
+  if (dataErro && typeof dataErro === "object") {
+    return dataErro.mensagem || dataErro.message || dataErro.title || fallback;
+  }
+
+  return fallback;
+};
+
 const normalizarOpcoes = (
   opcoes?: UseUsuarioOptions | boolean
 ): Required<UseUsuarioOptions> => {
@@ -174,7 +193,7 @@ export function useUsuario(opcoes?: UseUsuarioOptions | boolean) {
         return true;
       } catch (error) {
         console.error("Erro ao cadastrar usuário:", error);
-        toastErro("Erro ao cadastrar usuário");
+        toastErro(extrairMensagemErroApi(error, "Erro ao cadastrar usuário"));
         return false;
       }
     },
@@ -189,25 +208,8 @@ export function useUsuario(opcoes?: UseUsuarioOptions | boolean) {
         toastSucesso("Perfil atualizado com sucesso!");
         return true;
       } catch (error: unknown) {
-        const axiosError = error as {
-          response?: {
-            data?: string | { message?: string; title?: string };
-          };
-        };
-        console.error(
-          "Erro ao atualizar:",
-          axiosError.response?.data || error
-        );
-
-        const dataErro = axiosError.response?.data;
-        const mensagemApi =
-          typeof dataErro === "string"
-            ? dataErro
-            : dataErro?.message ||
-              dataErro?.title ||
-              "Erro ao atualizar perfil";
-
-        toastErro(mensagemApi);
+        console.error("Erro ao atualizar:", error);
+        toastErro(extrairMensagemErroApi(error, "Erro ao atualizar perfil"));
         return false;
       }
     },
