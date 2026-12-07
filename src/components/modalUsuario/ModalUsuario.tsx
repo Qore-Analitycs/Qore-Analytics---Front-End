@@ -66,7 +66,7 @@ export default function ModalUsuario({
     if (
       !nomeUsuario.trim() ||
       !email.trim() ||
-      projetoSelecionado === undefined ||
+      (!ehAdmin && projetoSelecionado === undefined) ||
       !senha.trim() ||
       !cargoSelecionado
     ) {
@@ -82,7 +82,7 @@ export default function ModalUsuario({
     const novoU: CriarUsuario = {
       nome: nomeUsuario.trim(),
       email: email.trim(),
-      projeto: projetoSelecionado,
+      ...(ehAdmin ? {} : { projeto: projetoSelecionado }),
       senha,
       perfilId: cargoSelecionado,
     };
@@ -170,9 +170,11 @@ export default function ModalUsuario({
               id="projeto-usuario"
               label="Projeto"
               placeholder={
-                carregandoProjetos
-                  ? "Carregando projetos..."
-                  : "Selecione um projeto"
+                ehAdmin
+                  ? "Todos os projetos (acesso global)"
+                  : carregandoProjetos
+                    ? "Carregando projetos..."
+                    : "Selecione um projeto"
               }
               icone={faDiagramProject}
               opcoes={projetos.map((item) => ({
@@ -180,20 +182,31 @@ export default function ModalUsuario({
                 texto: item.nome,
               }))}
               value={
-                projetoSelecionado !== undefined
+                !ehAdmin && projetoSelecionado !== undefined
                   ? String(projetoSelecionado)
                   : ""
               }
               onChange={(valor) => {
                 setProjetoSelecionado(valor !== "" ? Number(valor) : undefined);
               }}
-              disabled={enviando || carregandoProjetos}
+              disabled={enviando || carregandoProjetos || ehAdmin}
             />
+            {ehAdmin && (
+              <p className={styles.avisoProjetoAdmin}>
+                Usuários Admin têm acesso a todos os projetos e não precisam de vínculo.
+              </p>
+            )}
           </div>
 
           <SelecoesCargos
             cargoSelecionado={cargoSelecionado ? String(cargoSelecionado) : ""}
-            onSelect={(id) => setCargoSelecionado(Number(id))}
+            onSelect={(id) => {
+              const cargoId = Number(id);
+              setCargoSelecionado(cargoId);
+              if (normalizarCargo(id) === "ADMIN") {
+                setProjetoSelecionado(undefined);
+              }
+            }}
           />
 
           <Input

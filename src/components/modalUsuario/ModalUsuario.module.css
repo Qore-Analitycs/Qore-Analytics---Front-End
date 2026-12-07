@@ -125,6 +125,13 @@
   width: 100%;
 }
 
+.avisoProjetoAdmin {
+  margin: 6px 0 0;
+  font-size: var(--fonte-pequena);
+  line-height: var(--lh-compacto);
+  color: #475E7C;
+}
+
 /* Botões inferiores */
 .acoes {
   display: grid;

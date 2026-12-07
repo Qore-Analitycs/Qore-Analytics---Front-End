@@ -1,4 +1,4 @@
-import { api, apiLocal } from "@/services/api";
+import { api, obterUrlBaseApi } from "@/services/api";
 import { useEffect, useState } from "react";
 import type { ExecucaoDetalhe } from "@/@types/execucaoDetalhe";
 
@@ -31,7 +31,7 @@ const useDetalhesTeste = (id: string) => {
     };
   }, [id]);
 
-  const urlVideo = id ? `${apiLocal}Playwright/execucoes/${id}/video` : null;
+  const urlVideo = id ? `${obterUrlBaseApi()}Playwright/execucoes/${id}/video` : null;
 
   return { testes, setTestes, urlVideo };
 };

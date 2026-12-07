@@ -10,6 +10,7 @@ import { useScrollLockModal } from "@/hooks/useScrollLockModal";
 import { normalizarTextoCargo } from "@/services/permissoes";
 import { ProjetoService } from "@/services/projetoService";
 import { UsuarioService } from "@/services/usuarioService";
+import { cargoEhAdmin } from "@/services/permissoes";
 import { toastErro, toastSucesso } from "@/utils/toast";
 import styles from "./ModalAdicionarUsuarioProjeto.module.css";
 
@@ -174,7 +175,10 @@ export default function ModalAdicionarUsuarioProjeto({
 
   const usuariosDisponiveis = useMemo(
     () =>
-      listaUsuarios.filter((usuario) => !usuariosVinculadosIds.has(usuario.id)),
+      listaUsuarios.filter(
+        (usuario) =>
+          !cargoEhAdmin(usuario) && !usuariosVinculadosIds.has(usuario.id)
+      ),
     [listaUsuarios, usuariosVinculadosIds]
   );
 

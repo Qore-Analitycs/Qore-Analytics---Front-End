@@ -73,6 +73,7 @@ const PromptCenario = ({
 }: PromptCenarioProps) => {
   const {
     projetosVinculados,
+    ehAdmin,
     carregando: carregandoProjetos,
     erro: erroProjetos,
     recarregar: recarregarProjetos,
@@ -108,15 +109,17 @@ const PromptCenario = ({
     valor: String(p.id),
   }));
 
-  const semProjetosVinculados =
+  const semProjetosDisponiveis =
     !carregandoProjetos && !erroProjetos && opcoesProjetos.length === 0;
 
   const placeholderProjeto = carregandoProjetos
     ? "Carregando projetos..."
     : erroProjetos
       ? "Erro ao carregar projetos"
-      : semProjetosVinculados
-        ? "Nenhum projeto vinculado"
+      : semProjetosDisponiveis
+        ? ehAdmin
+          ? "Nenhum projeto cadastrado"
+          : "Nenhum projeto vinculado"
         : "Selecione o projeto";
 
   useEffect(() => {
@@ -329,7 +332,7 @@ const PromptCenario = ({
                   carregando ||
                   carregandoProjetos ||
                   Boolean(erroProjetos) ||
-                  semProjetosVinculados
+                  semProjetosDisponiveis
                 }
               />
               {erroProjetos && (
@@ -342,9 +345,11 @@ const PromptCenario = ({
                   Tentar novamente
                 </button>
               )}
-              {semProjetosVinculados && (
+              {semProjetosDisponiveis && (
                 <p className={styles.avisoSemProjetos}>
-                  Nenhum projeto está vinculado ao seu usuário.
+                  {ehAdmin
+                    ? "Nenhum projeto cadastrado no sistema."
+                    : "Nenhum projeto está vinculado ao seu usuário."}
                 </p>
               )}
             </div>

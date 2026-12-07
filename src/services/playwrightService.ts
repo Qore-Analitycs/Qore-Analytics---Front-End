@@ -1,5 +1,5 @@
 import axios from "axios";
-import { api } from "./api";
+import { api, obterUrlBaseApi } from "./api";
 import type {
   AssinarExecucaoRequest,
   AssinarExecucaoResponse,
@@ -11,10 +11,7 @@ import type {
   SalvarAssinaturaPadraoRequest,
 } from "@/@types/playwright";
 
-const normalizarBaseApi = (): string => {
-  const base = api.defaults.baseURL || "http://localhost:5044/api/";
-  return base.endsWith("/") ? base : `${base}/`;
-};
+const normalizarBaseApi = (): string => obterUrlBaseApi();
 
 export const extrairMensagemErroPlaywright = (
   error: unknown,
