@@ -19,7 +19,6 @@ import {
 import { cargoEhAdmin } from "@/services/permissoes";
 import { extrairVinculosUsuarioPerfil } from "@/services/usuarioService";
 import { toastErro, toastSucesso } from "@/utils/toast";
-import { cargoEhAdmin } from "@/services/permissoes";
 
 type PageType =
   | "historicoTestes"
