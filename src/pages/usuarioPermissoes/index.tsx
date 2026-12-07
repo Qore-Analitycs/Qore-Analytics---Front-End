@@ -76,46 +76,46 @@ export default function UsuarioPermissoes() {
 
   return (
     <>
-      <main
-        className={`${styles.main} ${algumModalAberto ? styles.mainBlur : ""}`}
+      <Head>
+        <title>Usuário e Permissões | Qore Analytics</title>
+      </Head>
+
+      <AppLayout
+        maxWidth="1520px"
+        className={algumModalAberto ? styles.mainBlur : undefined}
+        containerClassName={styles.container}
       >
-        <Head>
-          <title>Usuário e Permissões | Qore Analytics</title>
-        </Head>
+        <header className={styles.containerTexto}>
+          <div className={styles.texto}>
+            <h1 className={styles.titulo}>Gerenciamento de Usuário</h1>
+          </div>
+          <div className={styles.containerBotao}>
+            <Botao
+              texto="+ Criar novo usuário"
+              tamanho="compacto"
+              onPress={() => setModalAberto(true)}
+            />
+          </div>
+        </header>
 
-        <AppLayout maxWidth="1520px" containerClassName={styles.container}>
-          <header className={styles.containerTexto}>
-            <div className={styles.texto}>
-              <h1 className={styles.titulo}>Gerenciamento de Usuário</h1>
-            </div>
-            <div className={styles.containerBotao}>
-              <Botao
-                texto="+ Criar novo usuário"
-                tamanho="compacto"
-                onPress={() => setModalAberto(true)}
-              />
-            </div>
-          </header>
+        <Card />
 
-          <Card />
+        <FiltroPesquisa
+          variante="usuarios"
+          opcoesProjeto={opcoesProjeto}
+          onBuscar={handleBuscarUsuarios}
+        />
 
-          <FiltroPesquisa
-            variante="usuarios"
-            opcoesProjeto={opcoesProjeto}
-            onBuscar={handleBuscarUsuarios}
-          />
-
-          <Lista
-            page="usuarioPermissoes"
-            usuarios={u}
-            carregando={carregando}
-            pagina={pagina}
-            totalPaginas={totalPaginas}
-            onMudarPagina={(novaPagina) => void mudarPagina(novaPagina)}
-            onSelecionarUsuario={ehAdmin ? handleSelecionarUsuario : undefined}
-          />
-        </AppLayout>
-      </main>
+        <Lista
+          page="usuarioPermissoes"
+          usuarios={u}
+          carregando={carregando}
+          pagina={pagina}
+          totalPaginas={totalPaginas}
+          onMudarPagina={(novaPagina) => void mudarPagina(novaPagina)}
+          onSelecionarUsuario={ehAdmin ? handleSelecionarUsuario : undefined}
+        />
+      </AppLayout>
 
       <ModalUsuario
         aberto={modalAberto}

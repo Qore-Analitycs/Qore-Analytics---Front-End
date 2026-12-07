@@ -16,6 +16,7 @@ import { CriarUsuario } from "@/@types/usuario";
 import Select from "../select/select";
 import { useProjeto } from "@/hooks/useProjeto";
 import { useScrollLockModal } from "@/hooks/useScrollLockModal";
+import { normalizarCargo } from "@/services/permissoes";
 
 interface ModalUsuarioProps {
   aberto: boolean;
@@ -37,6 +38,10 @@ export default function ModalUsuario({
   const [cargoSelecionado, setCargoSelecionado] = useState<number>();
   const [enviando, setEnviando] = useState<boolean>(false);
   const [projetoSelecionado, setProjetoSelecionado] = useState<number>();
+
+  const ehAdmin =
+    cargoSelecionado !== undefined &&
+    normalizarCargo(String(cargoSelecionado)) === "ADMIN";
 
   useScrollLockModal(aberto);
 

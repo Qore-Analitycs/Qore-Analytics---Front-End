@@ -1,20 +1,26 @@
 .sideBar {
     display: flex;
     width: 64px;
-    height: 100vh;
+    min-width: 64px;
+    height: 100%;
+    min-height: 100vh;
+    min-height: 100dvh;
+    flex-shrink: 0;
     flex-direction: column;
     background-color: var(--cinza-escuro);
     align-items: stretch;
     justify-content: space-between;
     padding: 24px 0 32px;
     box-sizing: border-box;
-    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                min-width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     overflow: hidden;
     user-select: none;
 }
 
 .expandida {
     width: 240px;
+    min-width: 240px;
 }
 
 .mobileHeader,
@@ -31,6 +37,7 @@
     align-items: stretch;
     width: 100%;
     gap: 28px;
+    flex-shrink: 0;
 }
 
 .topoCabecalho {
@@ -182,6 +189,8 @@
     display: flex;
     flex-direction: column;
     align-items: stretch;
+    flex-shrink: 0;
+    margin-top: auto;
 }
 
 .linhaPerfil {
@@ -327,7 +336,9 @@
         left: 0;
         right: 0;
         width: 100%;
+        min-width: 0;
         height: auto;
+        min-height: 0;
         max-height: 0;
         padding: 0;
         opacity: 0;
@@ -340,6 +351,11 @@
             max-height 0.32s cubic-bezier(0.4, 0, 0.2, 1),
             padding 0.32s cubic-bezier(0.4, 0, 0.2, 1),
             opacity 0.22s ease;
+    }
+
+    .expandida {
+        width: 100%;
+        min-width: 0;
     }
 
     .mobileAberta {

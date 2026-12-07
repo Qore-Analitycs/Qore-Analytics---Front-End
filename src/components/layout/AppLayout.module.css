@@ -16,8 +16,11 @@
 .sidebarContainer {
     position: fixed;
     top: 0;
+    bottom: 0;
     left: 0;
     height: 100vh;
+    height: 100dvh;
+    min-height: 100vh;
     width: var(--largura-sidebar);
     z-index: 30;
     transition: width 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -37,7 +40,8 @@
     align-items: center;
     background-color: var(--cor-fundo, #E5E8ED);
     transition: margin-left 0.3s cubic-bezier(0.4, 0, 0.2, 1),
-                padding-left 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+                padding-left 0.3s cubic-bezier(0.4, 0, 0.2, 1),
+                filter 0.2s ease;
     box-sizing: border-box;
 }
 
@@ -51,6 +55,13 @@
 }
 
 @media (max-width: 768px) {
+    .sidebarContainer {
+        width: auto;
+        height: auto;
+        min-height: 0;
+        bottom: auto;
+    }
+
     .conteudoPrincipal {
         margin-left: 0px;
         padding: 24px 16px 48px;

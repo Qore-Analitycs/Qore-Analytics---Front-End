@@ -50,48 +50,50 @@ export default function GerenciamentoProjetos() {
         <title>Gerenciamento de Projeto | Qore Analytics</title>
       </Head>
 
-      <main className={algumModalAberto ? styles.mainBlur : undefined}>
-        <AppLayout maxWidth="1520px" containerClassName={styles.container}>
-          <header className={styles.cabecalho}>
-            <div className={styles.cabecalhoTexto}>
-              <h1 className={styles.titulo}>Gerenciamento de Projeto</h1>
-            </div>
+      <AppLayout
+        maxWidth="1520px"
+        className={algumModalAberto ? styles.mainBlur : undefined}
+        containerClassName={styles.container}
+      >
+        <header className={styles.cabecalho}>
+          <div className={styles.cabecalhoTexto}>
+            <h1 className={styles.titulo}>Gerenciamento de Projeto</h1>
+          </div>
 
-            <div className={styles.acoesCabecalho}>
-              {ehAdmin && (
-                <div className={styles.containerBotaoSecundario}>
-                  <Botao
-                    type="button"
-                    texto="+ Adicionar usuário ao projeto"
-                    variante="branco"
-                    tamanho="compacto"
-                    onPress={() => setModalAdicionarUsuarioAberto(true)}
-                  />
-                </div>
-              )}
-
-              <div className={styles.containerBotao}>
+          <div className={styles.acoesCabecalho}>
+            {ehAdmin && (
+              <div className={styles.containerBotaoSecundario}>
                 <Botao
                   type="button"
-                  texto="+ Criar novo Projeto"
-                  variante="laranja"
+                  texto="+ Adicionar usuário ao projeto"
+                  variante="branco"
                   tamanho="compacto"
-                  onPress={() => setModalAberto(true)}
+                  onPress={() => setModalAdicionarUsuarioAberto(true)}
                 />
               </div>
+            )}
+
+            <div className={styles.containerBotao}>
+              <Botao
+                type="button"
+                texto="+ Criar novo Projeto"
+                variante="laranja"
+                tamanho="compacto"
+                onPress={() => setModalAberto(true)}
+              />
             </div>
-          </header>
+          </div>
+        </header>
 
-          <FiltroPesquisa
-            variant="projetos"
-            tamanho="compacto"
-            opcoesEmpresa={opcoesEmpresa}
-            onBuscar={handleBuscarProjetos}
-          />
+        <FiltroPesquisa
+          variant="projetos"
+          tamanho="compacto"
+          opcoesEmpresa={opcoesEmpresa}
+          onBuscar={handleBuscarProjetos}
+        />
 
-          <Lista page="projetos" />
-        </AppLayout>
-      </main>
+        <Lista page="projetos" />
+      </AppLayout>
 
       <ModalCriarProjetoConteudo
         aberto={modalAberto}
