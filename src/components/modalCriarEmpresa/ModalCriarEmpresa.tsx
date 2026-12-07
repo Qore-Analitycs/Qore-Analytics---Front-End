@@ -4,6 +4,7 @@ import { faBuilding } from "@fortawesome/free-solid-svg-icons";
 import Botao from "@/components/botao/botao";
 import Input from "@/components/input/input";
 import { useEmpresa } from "@/hooks/useEmpresa";
+import { useScrollLockModal } from "@/hooks/useScrollLockModal";
 import { toastErro, toastSucesso } from "@/utils/toast";
 import styles from "./ModalCriarEmpresa.module.css";
 
@@ -21,14 +22,14 @@ function ModalCriarEmpresaConteudo({
   const [nomeEmpresa, setNomeEmpresa] = useState<string>("");
   const [enviando, setEnviando] = useState<boolean>(false);
 
+  useScrollLockModal(true);
+
   const handleFechar = useCallback(() => {
     if (enviando) return;
     onClose();
   }, [enviando, onClose]);
 
   useEffect(() => {
-    document.body.dataset.modalAberto = "true";
-
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         handleFechar();
@@ -37,7 +38,6 @@ function ModalCriarEmpresaConteudo({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      delete document.body.dataset.modalAberto;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [handleFechar]);

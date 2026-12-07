@@ -10,8 +10,6 @@ import styles from "./ModalPerfil.module.css";
 import Input from "../input/input";
 import {
   faBriefcase,
-  faBuilding,
-  faDiagramProject,
   faEnvelope,
   faLock,
   faUser,
@@ -45,6 +43,7 @@ import {
   UsuarioService,
   type VinculosUsuarioPerfil,
 } from "@/services/usuarioService";
+import { useScrollLockModal } from "@/hooks/useScrollLockModal";
 import ModalAdicionarUsuarioProjeto from "../modalAdicionarUsuarioProjeto/ModalAdicionarUsuarioProjeto";
 
 export type ModalPerfilVariante = "perfil" | "admin";
@@ -318,21 +317,8 @@ export default function ModalPerfil({
     }
   }
 
-  // Controle do modal
-  useEffect(() => {
-    if (!aberto) return;
-
-    const modalAnteriorAberto = document.body.dataset.modalAberto;
-    document.body.dataset.modalAberto = "true";
-
-    return () => {
-      if (modalAnteriorAberto === undefined) {
-        delete document.body.dataset.modalAberto;
-      } else {
-        document.body.dataset.modalAberto = modalAnteriorAberto;
-      }
-    };
-  }, [aberto]);
+  // Bloqueio global de scroll ao fundo enquanto o modal estiver aberto
+  useScrollLockModal(aberto);
 
   const fecharModalSeguro = useCallback(() => {
     if (desativando || modalAdicionarProjetoAberto) return;
@@ -485,7 +471,7 @@ export default function ModalPerfil({
     }
   }
 
-  if (!aberto) {
+  if (!aberto || typeof document === "undefined") {
     return null;
   }
 
@@ -734,64 +720,6 @@ export default function ModalPerfil({
                           </div>
                         </div>
                       </div>
-
-                      <div className={styles.readOnlyField}>
-                        <span className={styles.readOnlyLabel}>Empresa</span>
-                        <div className={styles.readOnlyValueBox}>
-                          <FontAwesomeIcon
-                            icon={faBuilding}
-                            className={styles.readOnlyIcon}
-                          />
-                          <span className={styles.readOnlyText}>
-                            {vinculosAdmin.empresas.length > 0
-                              ? vinculosAdmin.empresas.join(", ")
-                              : "Nenhuma empresa vinculada"}
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className={styles.readOnlyField}>
-                        <span className={styles.readOnlyLabel}>
-                          Projetos vinculados
-                        </span>
-                        <div className={styles.projetosReadOnlyBox}>
-                          {usuarioAdminEhAdmin ? (
-                            <span className={styles.projetoChipReadOnly}>
-                              <FontAwesomeIcon
-                                icon={faDiagramProject}
-                                className={styles.readOnlyIcon}
-                              />
-                              Todos
-                            </span>
-                          ) : vinculosAdmin.projetos.length > 0 ? (
-                            vinculosAdmin.projetos.map(
-                              (
-                                projetoItem: ProjetoVinculadoUsuario,
-                                indice: number
-                              ) => (
-                                <span
-                                  key={
-                                    projetoItem.id > 0
-                                      ? `admin-projeto-${projetoItem.id}`
-                                      : `admin-projeto-${indice}-${projetoItem.nome}`
-                                  }
-                                  className={styles.projetoChipReadOnly}
-                                >
-                                  <FontAwesomeIcon
-                                    icon={faDiagramProject}
-                                    className={styles.readOnlyIcon}
-                                  />
-                                  {projetoItem.nome}
-                                </span>
-                              )
-                            )
-                          ) : (
-                            <p className={styles.semProjetosReadOnly}>
-                              Nenhum projeto vinculado
-                            </p>
-                          )}
-                        </div>
-                      </div>
                     </div>
                   ) : null}
                 </div>
@@ -1016,14 +944,23 @@ export default function ModalPerfil({
           </header>
 
           {/* FORMULÁRIO */}
-          <form className={styles.form} onSubmit={handleSubmit} noValidate>
+          <form
+            className={styles.form}
+            onSubmit={handleSubmit}
+            autoComplete="off"
+            noValidate
+          >
             {/* Nome */}
             <div className={styles.field}>
               <Input
+                id="perfil-nome"
+                name="perfil-nome"
                 label="Nome"
                 tamanho="compacto"
                 placeholder="Nome completo"
                 icone={faUser}
+                autoComplete="off"
+                evitarAutofill
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
               />
@@ -1036,10 +973,14 @@ export default function ModalPerfil({
             {/* Email */}
             <div className={styles.field}>
               <Input
+                id="perfil-email"
+                name="perfil-email"
                 label="Email"
                 tamanho="compacto"
                 placeholder="email@email.com"
                 icone={faEnvelope}
+                autoComplete="off"
+                evitarAutofill
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
               />
@@ -1057,11 +998,15 @@ export default function ModalPerfil({
             {/* Senha atual */}
             <div className={styles.field}>
               <Input
+                id="perfil-senha-atual"
+                name="perfil-senha-atual"
                 label="Senha atual"
                 placeholder="********"
                 icone={faLock}
                 type={mostrarSenhas ? "text" : "password"}
                 tamanho="compacto"
+                autoComplete="new-password"
+                evitarAutofill
                 value={senhaAtual}
                 onChange={(e) => setSenhaAtual(e.target.value)}
               />
@@ -1075,11 +1020,15 @@ export default function ModalPerfil({
             <div className={styles.twoColumns}>
               <div className={styles.field}>
                 <Input
+                  id="perfil-nova-senha"
+                  name="perfil-nova-senha"
                   label="Nova senha"
                   tamanho="compacto"
                   placeholder="Digite sua senha"
                   icone={faLock}
                   type={mostrarSenhas ? "text" : "password"}
+                  autoComplete="new-password"
+                  evitarAutofill
                   value={novaSenha}
                   onChange={(e) => setNovaSenha(e.target.value)}
                 />
@@ -1091,11 +1040,15 @@ export default function ModalPerfil({
 
               <div className={styles.field}>
                 <Input
+                  id="perfil-confirmar-nova-senha"
+                  name="perfil-confirmar-nova-senha"
                   label="Confirmar nova senha"
                   tamanho="compacto"
                   placeholder="Repita a senha"
                   icone={faLock}
                   type={mostrarSenhas ? "text" : "password"}
+                  autoComplete="new-password"
+                  evitarAutofill
                   value={confirmarNovaSenha}
                   onChange={(e) => setConfirmarNovaSenha(e.target.value)}
                 />

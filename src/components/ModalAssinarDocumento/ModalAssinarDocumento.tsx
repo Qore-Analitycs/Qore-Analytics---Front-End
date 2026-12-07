@@ -12,6 +12,7 @@ import {
   extrairMensagemErroPlaywright,
   PlaywrightService,
 } from "@/services/playwrightService";
+import { useScrollLockModal } from "@/hooks/useScrollLockModal";
 import { toastErro, toastSucesso } from "@/utils/toast";
 import styles from "./ModalAssinarDocumento.module.css";
 
@@ -60,9 +61,10 @@ function ModalAssinarDocumentoConteudo({
     setCanvasTemTraco(false);
   };
 
+  useScrollLockModal(true);
+
   useEffect(() => {
     let ativo = true;
-    document.body.dataset.modalAberto = "true";
 
     const carregarPerfil = async () => {
       try {
@@ -98,7 +100,6 @@ function ModalAssinarDocumentoConteudo({
 
     return () => {
       ativo = false;
-      delete document.body.dataset.modalAberto;
       document.removeEventListener("keydown", handleEsc);
     };
   }, [enviando, onFechar]);

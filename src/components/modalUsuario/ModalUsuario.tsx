@@ -1,4 +1,5 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import styles from "./ModalUsuario.module.css";
 import Botao from "../botao/botao";
 import Input from "../input/input";
@@ -14,6 +15,7 @@ import { toastErro } from "@/utils/toast";
 import { CriarUsuario } from "@/@types/usuario";
 import Select from "../select/select";
 import { useProjeto } from "@/hooks/useProjeto";
+import { useScrollLockModal } from "@/hooks/useScrollLockModal";
 
 interface ModalUsuarioProps {
   aberto: boolean;
@@ -36,7 +38,24 @@ export default function ModalUsuario({
   const [enviando, setEnviando] = useState<boolean>(false);
   const [projetoSelecionado, setProjetoSelecionado] = useState<number>();
 
-  if (!aberto) {
+  useScrollLockModal(aberto);
+
+  useEffect(() => {
+    if (!aberto) return;
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && !enviando) {
+        onFechar();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [aberto, enviando, onFechar]);
+
+  if (!aberto || typeof document === "undefined") {
     return null;
   }
 
@@ -86,11 +105,11 @@ export default function ModalUsuario({
     }
   }
 
-  return (
+  return createPortal(
     <div
       className={styles.fundo}
       onClick={(event) => {
-        if (event.target === event.currentTarget) {
+        if (event.target === event.currentTarget && !enviando) {
           onFechar();
         }
       }}
@@ -115,12 +134,19 @@ export default function ModalUsuario({
           <h2 id="titulo-modal">Crie uma conta corporativa</h2>
         </header>
 
-        <form className={styles.formulario} onSubmit={handleSalvar}>
+        <form
+          className={styles.formulario}
+          onSubmit={handleSalvar}
+          autoComplete="off"
+        >
           <Input
             id="nome-usuario"
+            name="cadastro-usuario-nome"
             label="Nome"
             icone={faUser}
             placeholder="Nome completo"
+            autoComplete="off"
+            evitarAutofill
             value={nomeUsuario}
             onChange={(event) => setNomeUsuario(event.target.value)}
             disabled={enviando}
@@ -128,9 +154,12 @@ export default function ModalUsuario({
 
           <Input
             id="email-usuario"
+            name="cadastro-usuario-email"
             icone={faEnvelope}
             label="Email"
             placeholder="email@email.com"
+            autoComplete="off"
+            evitarAutofill
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             disabled={enviando}
@@ -169,10 +198,13 @@ export default function ModalUsuario({
 
           <Input
             id="senha-usuario"
+            name="cadastro-usuario-senha"
             icone={faLock}
             label="Senha"
             placeholder="Digite sua senha"
             type="password"
+            autoComplete="new-password"
+            evitarAutofill
             value={senha}
             onChange={(event) => setSenha(event.target.value)}
             disabled={enviando}
@@ -194,6 +226,7 @@ export default function ModalUsuario({
           </div>
         </form>
       </section>
-    </div>
+    </div>,
+    document.body
   );
 }

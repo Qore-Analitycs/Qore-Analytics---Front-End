@@ -8,6 +8,7 @@
   justify-content: center;
   padding: 24px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background-color: rgba(45, 49, 51, 0.45);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
@@ -17,6 +18,7 @@
 .modal {
   position: relative;
   width: min(680px, 100%);
+  margin: auto;
   border: 2px solid var(--laranja);
   border-radius: 15px;
   padding: 36px;

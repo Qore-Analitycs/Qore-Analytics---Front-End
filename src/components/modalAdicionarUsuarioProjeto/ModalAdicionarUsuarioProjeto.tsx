@@ -6,6 +6,7 @@ import type { Usuario } from "@/@types/usuario";
 import Botao from "@/components/botao/botao";
 import Select, { type OpcaoSelect } from "@/components/select/select";
 import { useProjeto } from "@/hooks/useProjeto";
+import { useScrollLockModal } from "@/hooks/useScrollLockModal";
 import { normalizarTextoCargo } from "@/services/permissoes";
 import { ProjetoService } from "@/services/projetoService";
 import { UsuarioService } from "@/services/usuarioService";
@@ -73,14 +74,14 @@ export default function ModalAdicionarUsuarioProjeto({
     onFechar();
   }, [enviando, onFechar, resetarFormulario]);
 
+  useScrollLockModal(aberto && ehAdmin);
+
   useEffect(() => {
     if (!aberto || !ehAdmin) {
       return;
     }
 
     let ativo = true;
-    const modalAnteriorAberto = document.body.dataset.modalAberto;
-    document.body.dataset.modalAberto = "true";
 
     const carregarOpcoes = async () => {
       setCarregandoDados(true);
@@ -122,11 +123,6 @@ export default function ModalAdicionarUsuarioProjeto({
 
     return () => {
       ativo = false;
-      if (modalAnteriorAberto === undefined) {
-        delete document.body.dataset.modalAberto;
-      } else {
-        document.body.dataset.modalAberto = modalAnteriorAberto;
-      }
     };
   }, [aberto, ehAdmin, usuarioInicialIdLimpo]);
 

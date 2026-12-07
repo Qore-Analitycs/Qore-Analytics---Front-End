@@ -8,6 +8,8 @@
     align-items: center;
 
     padding: 18px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
 
     background-color: rgba(0, 0, 0, 0.35);
     backdrop-filter: blur(3px);
@@ -23,6 +25,8 @@
 /* Janela principal */
 .modal {
     width: min(760px, 100%);
+    max-height: calc(100vh - 36px);
+    margin: auto;
 
     display: grid;
     grid-template-columns: 290px minmax(0, 1fr);
@@ -33,7 +37,8 @@
 
     border: solid 2px var(--laranja);
 
-    overflow: hidden;
+    overflow-x: hidden;
+    overflow-y: auto;
 
     box-shadow: 0 10px 35px rgba(0, 0, 0, 0.2);
 }
@@ -710,41 +715,6 @@
     background-color: #B91C1C;
 }
 
-.projetosReadOnlyBox {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    padding: 10px 12px;
-    border-radius: 6px;
-    background-color: #F4F6F9;
-    border: 1px solid #C8D0DB;
-    min-height: 44px;
-    align-items: center;
-}
-
-.projetoChipReadOnly {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background-color: #E5E8ED;
-    border: 1px solid #BFC8D4;
-    color: #2D3133;
-    font-family: "Montserrat", sans-serif;
-    font-size: var(--fonte-pequena);
-    font-weight: var(--peso-semibold, 600);
-    line-height: var(--lh-compacto);
-}
-
-.semProjetosReadOnly {
-    margin: 0;
-    color: #3C3F40;
-    font-family: "Montserrat", sans-serif;
-    font-size: var(--fonte-pequena);
-    line-height: var(--lh-compacto);
-}
-
 .adminEstadoBox {
     margin-top: 22px;
     padding: 20px;
@@ -831,6 +801,7 @@
 }
 
 @media (max-width: 680px) {
+
     .adminActions,
     .confirmacaoAcoes {
         grid-template-columns: 1fr;

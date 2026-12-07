@@ -6,6 +6,7 @@ import Input from "@/components/input/input";
 import Select from "@/components/select/select";
 import { useEmpresa } from "@/hooks/useEmpresa";
 import { useProjeto } from "@/hooks/useProjeto";
+import { useScrollLockModal } from "@/hooks/useScrollLockModal";
 import { toastErro, toastSucesso } from "@/utils/toast";
 import type { CriarProjeto } from "@/@types/projeto";
 import styles from "./ModalCriarProjeto.module.css";
@@ -29,13 +30,12 @@ export default function ModalCriarProjetoConteudo({
   const [enviando, setEnviando] = useState<boolean>(false);
   const [tentouEnviar, setTentouEnviar] = useState<boolean>(false);
 
+  useScrollLockModal(aberto);
+
   useEffect(() => {
     if (!aberto) {
-      delete document.body.dataset.modalAberto;
       return;
     }
-
-    document.body.dataset.modalAberto = "true";
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape" && !enviando) {
@@ -49,7 +49,6 @@ export default function ModalCriarProjetoConteudo({
     window.addEventListener("keydown", handleKeyDown);
 
     return () => {
-      delete document.body.dataset.modalAberto;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [aberto, enviando, onFechar]);

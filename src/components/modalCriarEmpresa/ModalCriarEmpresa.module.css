@@ -6,12 +6,17 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   z-index: 1200;
 }
 
 .modal {
   position: relative;
   width: min(680px, 100%);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  margin: auto;
   background-color: var(--cor-fundo);
   color: var(--cinza-escuro);
   border: 2px solid var(--laranja);
