@@ -8,6 +8,7 @@
   justify-content: center;
   padding: 20px 24px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   background-color: rgba(45, 49, 51, 0.45);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
@@ -20,6 +21,7 @@
   width: min(620px, 100%);
   max-height: calc(100vh - 40px);
   overflow-y: auto;
+  margin: auto;
   background-color: var(--cor-fundo, #E5E8ED);
   color: var(--cinza-escuro, #2D3133);
   border: 1.5px solid #D5DCE4;

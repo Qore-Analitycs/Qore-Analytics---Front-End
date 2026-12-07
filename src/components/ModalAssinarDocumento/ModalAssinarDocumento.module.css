@@ -7,6 +7,8 @@
   align-items: center;
   justify-content: center;
   padding: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
   z-index: 1200;
 }
 
@@ -15,6 +17,7 @@
   max-width: 620px;
   max-height: 92vh;
   overflow-y: auto;
+  margin: auto;
   background: #ffffff;
   border-radius: 16px;
   box-shadow: 0 24px 54px rgba(15, 23, 42, 0.24);

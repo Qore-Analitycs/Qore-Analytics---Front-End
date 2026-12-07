@@ -17,6 +17,7 @@ import {
   extrairMensagemErroPlaywright,
   PlaywrightService,
 } from "@/services/playwrightService";
+import { useScrollLockModal } from "@/hooks/useScrollLockModal";
 import { toastErro, toastSucesso } from "@/utils/toast";
 import styles from "./ModalAssinatura.module.css";
 
@@ -138,14 +139,14 @@ function ModalAssinaturaConteudo({
     obterSnapshotServidor
   );
 
+  useScrollLockModal(true);
+
   const handleFechar = useCallback(() => {
     if (enviando) return;
     onClose();
   }, [enviando, onClose]);
 
   useEffect(() => {
-    document.body.dataset.modalAberto = "true";
-
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         handleFechar();
@@ -154,7 +155,6 @@ function ModalAssinaturaConteudo({
 
     window.addEventListener("keydown", handleKeyDown);
     return () => {
-      delete document.body.dataset.modalAberto;
       window.removeEventListener("keydown", handleKeyDown);
     };
   }, [handleFechar]);

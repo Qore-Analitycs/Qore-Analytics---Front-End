@@ -1,3 +1,4 @@
+import axios from "axios";
 import {
   AtualizarUsuario,
   CriarUsuario,
@@ -185,6 +186,17 @@ export function extrairVinculosUsuarioPerfil(
     if (typeof registro.projeto === "string" && registro.projeto.trim()) {
       empresaNome = registro.projeto.trim();
     } else if (
+      typeof registro.projeto === "object" &&
+      registro.projeto !== null &&
+      "nome" in registro.projeto
+    ) {
+      const nomeObj = String(
+        (registro.projeto as { nome?: unknown }).nome ?? ""
+      ).trim();
+      if (nomeObj) {
+        empresaNome = nomeObj;
+      }
+    } else if (
       typeof registro.projeto === "number" &&
       Number.isInteger(registro.projeto) &&
       registro.projeto > 0
@@ -241,6 +253,65 @@ export function extrairVinculosUsuarioPerfil(
   });
 
   return { empresas, projetos };
+}
+
+export function extrairMensagemErroUsuario(
+  error: unknown,
+  fallback = "Não foi possível processar os dados do usuário."
+): string {
+  if (axios.isAxiosError(error)) {
+    const status = error.response?.status;
+    const data = error.response?.data as
+      | {
+          mensagem?: string;
+          message?: string;
+          title?: string;
+          errors?: Record<string, string[]>;
+        }
+      | string
+      | undefined;
+
+    if (typeof data === "string" && data.trim()) {
+      return data.trim();
+    }
+
+    if (data && typeof data === "object") {
+      if (typeof data.mensagem === "string" && data.mensagem.trim()) {
+        return data.mensagem.trim();
+      }
+      if (typeof data.message === "string" && data.message.trim()) {
+        return data.message.trim();
+      }
+      if (data.errors) {
+        const primeiraMensagem = Object.values(data.errors)
+          .flat()
+          .find((item) => typeof item === "string" && item.trim().length > 0);
+        if (primeiraMensagem) return primeiraMensagem.trim();
+      }
+      if (typeof data.title === "string" && data.title.trim()) {
+        return data.title.trim();
+      }
+    }
+
+    if (status === 401) {
+      return "Sua sessão expirou ou não está autenticada. Faça login novamente.";
+    }
+    if (status === 403) {
+      return "Você não possui permissão para realizar esta operação.";
+    }
+    if (status === 404) {
+      return "Usuário não encontrado.";
+    }
+    if (status && status >= 500) {
+      return "Erro interno no servidor ao processar dados do usuário.";
+    }
+  }
+
+  if (error instanceof Error && error.message.trim()) {
+    return error.message.trim();
+  }
+
+  return fallback;
 }
 
 const TAMANHO_BUSCA_USUARIOS = 100;
@@ -380,5 +451,36 @@ export const UsuarioService = {
     }
 
     return await buscarCorrespondenciasPaginadas(sessao);
+  },
+
+  async buscarPorId(id: string): Promise<Usuario> {
+    const idLimpo = id.trim();
+    if (!idLimpo) {
+      throw new Error("ID do usuário não informado.");
+    }
+
+    const resposta = await api.get<Usuario>(
+      `usuarios/${encodeURIComponent(idLimpo)}`
+    );
+
+    return resposta.data;
+  },
+
+  async desativar(id: string): Promise<void> {
+    const idLimpo = id.trim();
+    if (!idLimpo) {
+      throw new Error("ID do usuário não informado.");
+    }
+
+    await api.patch(`usuarios/desativar/${encodeURIComponent(idLimpo)}`);
+  },
+
+  async ativar(id: string): Promise<void> {
+    const idLimpo = id.trim();
+    if (!idLimpo) {
+      throw new Error("ID do usuário não informado.");
+    }
+
+    await api.patch(`usuarios/ativar/${encodeURIComponent(idLimpo)}`);
   },
 };

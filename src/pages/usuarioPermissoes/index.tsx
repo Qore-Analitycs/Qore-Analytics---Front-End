@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import Head from "next/head";
+import type { Usuario } from "@/@types/usuario";
 import AppLayout from "@/components/layout/AppLayout";
 import Botao from "@/components/botao/botao";
 import Card from "@/components/card/card";
@@ -8,7 +9,9 @@ import FiltroPesquisa, {
 } from "@/components/filtroPesquisa/filtroPesquisa";
 import type { OpcaoSelect } from "@/components/select/select";
 import Lista from "@/components/lista/lista";
+import ModalPerfil from "@/components/ModalPerfil/ModalPerfil";
 import ModalUsuario from "@/components/modalUsuario/ModalUsuario";
+import { usePermissaoAdmin } from "@/hooks/usePermissaoAdmin";
 import { useProjeto } from "@/hooks/useProjeto";
 import { useUsuario } from "@/hooks/useUsuario";
 import { converterFiltrosUsuarioParaApi } from "@/services/usuarioService";
@@ -16,7 +19,11 @@ import styles from "./usuarioPermissoes.module.css";
 
 export default function UsuarioPermissoes() {
   const [modalAberto, setModalAberto] = useState(false);
+  const [usuarioSelecionadoId, setUsuarioSelecionadoId] = useState<
+    string | null
+  >(null);
 
+  const { ehAdmin } = usePermissaoAdmin();
   const { projetos = [] } = useProjeto();
 
   const {
@@ -54,9 +61,24 @@ export default function UsuarioPermissoes() {
     void listarU(filtrosAtivos, 1);
   };
 
+  const handleSelecionarUsuario = (usuario: Usuario) => {
+    if (!ehAdmin) return;
+    const idLimpo = usuario.id?.trim();
+    if (!idLimpo) return;
+    setUsuarioSelecionadoId(idLimpo);
+  };
+
+  const handleUsuarioAtualizado = () => {
+    void listarU(filtrosAtivos, pagina);
+  };
+
+  const algumModalAberto = modalAberto || Boolean(usuarioSelecionadoId);
+
   return (
     <>
-      <main className={`${styles.main} ${modalAberto ? styles.mainBlur : ""}`}>
+      <main
+        className={`${styles.main} ${algumModalAberto ? styles.mainBlur : ""}`}
+      >
         <Head>
           <title>Usuário e Permissões | Qore Analytics</title>
         </Head>
@@ -90,6 +112,7 @@ export default function UsuarioPermissoes() {
             pagina={pagina}
             totalPaginas={totalPaginas}
             onMudarPagina={(novaPagina) => void mudarPagina(novaPagina)}
+            onSelecionarUsuario={ehAdmin ? handleSelecionarUsuario : undefined}
           />
         </AppLayout>
       </main>
@@ -99,6 +122,16 @@ export default function UsuarioPermissoes() {
         onFechar={() => setModalAberto(false)}
         onUsuarioCriado={handleUsuarioCriado}
       />
+
+      {ehAdmin && (
+        <ModalPerfil
+          aberto={Boolean(usuarioSelecionadoId)}
+          onFechar={() => setUsuarioSelecionadoId(null)}
+          variante="admin"
+          usuarioId={usuarioSelecionadoId}
+          onUsuarioAtualizado={handleUsuarioAtualizado}
+        />
+      )}
     </>
   );
 }

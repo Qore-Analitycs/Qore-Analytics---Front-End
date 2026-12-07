@@ -23,6 +23,7 @@ type ListaProps = {
   pagina?: number;
   totalPaginas?: number;
   onMudarPagina?: (novaPagina: number) => void;
+  onSelecionarUsuario?: (usuario: Usuario) => void;
 };
 
 function gerarPaginas(
@@ -76,6 +77,7 @@ export default function Lista({
   pagina = 1,
   totalPaginas = 1,
   onMudarPagina,
+  onSelecionarUsuario,
 }: ListaProps) {
   const {
     projetos = [],
@@ -216,6 +218,11 @@ export default function Lista({
                         key={usuario.id}
                         page="usuarioPermissoes"
                         usuario={usuario}
+                        onClick={
+                          onSelecionarUsuario
+                            ? () => onSelecionarUsuario(usuario)
+                            : undefined
+                        }
                       />
                     ))}
               </tbody>

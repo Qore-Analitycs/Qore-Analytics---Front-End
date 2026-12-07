@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import styles from "./input.module.css";
@@ -14,6 +14,7 @@ type BaseInputProps = {
     multiline?: boolean;
     rows?: number;
     tamanho?: InputTamanho;
+    evitarAutofill?: boolean;
 };
 
 type InputProps = BaseInputProps &
@@ -28,15 +29,30 @@ const Input = ({
     multiline = false,
     rows = 4,
     tamanho = "padrao",
+    evitarAutofill = false,
     id,
     ...rest
 }: InputProps) => {
+    const [autofillDesbloqueado, setAutofillDesbloqueado] = useState(false);
+
     const classeTamanhoWrapper =
         tamanho === "compacto" ? styles.inputWrapperCompacto : "";
     const classeTamanhoContainer =
         tamanho === "compacto" ? styles.containerCompacto : "";
     const classeTamanhoLabel =
         tamanho === "compacto" ? styles.labelCompacto : "";
+
+    const inputProps = rest as React.InputHTMLAttributes<HTMLInputElement>;
+    const somenteLeituraEfetivo = evitarAutofill
+        ? Boolean(inputProps.readOnly) || !autofillDesbloqueado
+        : inputProps.readOnly;
+
+    const handleInputFocus = (event: React.FocusEvent<HTMLInputElement>) => {
+        if (evitarAutofill && !autofillDesbloqueado) {
+            setAutofillDesbloqueado(true);
+        }
+        inputProps.onFocus?.(event);
+    };
 
     return (
         <>
@@ -74,7 +90,9 @@ const Input = ({
                             id={id}
                             className={styles.input}
                             placeholder={placeholder}
-                            {...(rest as React.InputHTMLAttributes<HTMLInputElement>)}
+                            {...inputProps}
+                            readOnly={somenteLeituraEfetivo}
+                            onFocus={handleInputFocus}
                         />
                     )}
                 </div>

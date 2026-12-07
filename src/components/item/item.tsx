@@ -16,6 +16,8 @@ import {
   extrairMensagemErroPlaywright,
   PlaywrightService,
 } from "@/services/playwrightService";
+import { cargoEhAdmin } from "@/services/permissoes";
+import { extrairVinculosUsuarioPerfil } from "@/services/usuarioService";
 import { toastErro, toastSucesso } from "@/utils/toast";
 import { cargoEhAdmin } from "@/services/permissoes";
 
@@ -82,23 +84,15 @@ const formatarAssinanteDod = (
 
 const formatarProjetoUsuario = (usuario: Usuario): string => {
   if (cargoEhAdmin(usuario)) {
-    return "Todos os projetos";
+    return "Todos";
   }
 
-  if (usuario.projeto !== undefined && usuario.projeto !== null) {
-    if (typeof usuario.projeto === "number") {
-      return `#${usuario.projeto}`;
-    }
+  const quantidadeProjetos =
+    extrairVinculosUsuarioPerfil([usuario]).projetos.length;
 
-    const textoProjeto = formatarCampoTexto(usuario.projeto, "").trim();
-    if (textoProjeto) return textoProjeto;
-  }
-
-  if (typeof usuario.projetoId === "number") {
-    return `#${usuario.projetoId}`;
-  }
-
-  return "—";
+  return quantidadeProjetos === 1
+    ? "1 projeto"
+    : `${quantidadeProjetos} projetos`;
 };
 
 const Item = ({
@@ -272,8 +266,27 @@ const Item = ({
   }
 
   if (page === "usuarioPermissoes" && usuario) {
+    const ehClicavel = Boolean(onClick);
+
     return (
-      <tr onClick={onClick} className={styles.trCard}>
+      <tr
+        onClick={onClick}
+        onKeyDown={
+          ehClicavel
+            ? (event) => {
+              if (event.target !== event.currentTarget) return;
+              if (event.key === "Enter" || event.key === " ") {
+                event.preventDefault();
+                onClick?.();
+              }
+            }
+            : undefined
+        }
+        tabIndex={ehClicavel ? 0 : undefined}
+        title={ehClicavel ? `Visualizar perfil de ${usuario.nome}` : undefined}
+        className={`${styles.trCard} ${ehClicavel ? styles.trCardClicavel : ""
+          }`.trim()}
+      >
         <td className={styles.celulaUsuario}>
           <div className={styles.infoUsuario}>
             <span className={styles.nomeUsuario}>{usuario.nome}</span>
